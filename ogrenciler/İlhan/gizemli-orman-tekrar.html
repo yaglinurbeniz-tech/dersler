@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Gizemli Orman · İlhan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Atkinson+Hyperlegible+Next:wght@400..800&family=Atkinson+Hyperlegible+Mono:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --f-pixel:'Pixelify Sans',ui-monospace,monospace;
+  --f-body:'Atkinson Hyperlegible Next',system-ui,sans-serif;
+  --f-code:'Atkinson Hyperlegible Mono',ui-monospace,monospace;
+  --night:#10172a; --sky:#1c2a55; --panel:#1d2a52; --panel2:#151f40; --slab:#0c1329;
+  --edge:#dfe6ff; --ink:#070b16;
+  --text:#eef1fb; --muted:#a6b0d2; --dim:#6f7aa3;
+  --moss:#7ac57d; --moss-d:#3f7d4a; --gold:#f2c14e; --gold-d:#b9822a; --ember:#e2654f; --violet:#a78bea;
+  --notch:polygon(3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px),0 3px,3px 3px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--night);color:var(--text);font:400 17px/1.6 var(--f-body);min-height:100vh;overflow-x:hidden}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.wrap{max-width:780px;margin:0 auto;padding:22px 16px 64px}
+.hidden{display:none!important}
+svg.sp{display:block;image-rendering:pixelated}
+
+/* pixel frame */
+.px{position:relative;background:linear-gradient(180deg,var(--panel),var(--panel2));box-shadow:inset 0 0 0 3px var(--edge),inset 0 0 0 6px var(--ink);clip-path:var(--notch);padding:22px 24px}
+.slab{background:var(--slab);box-shadow:inset 0 0 0 3px #26325c;clip-path:var(--notch)}
+
+/* hud */
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.title{font-family:var(--f-pixel);font-weight:700;font-size:30px;line-height:1;letter-spacing:.5px;color:var(--text);text-shadow:3px 3px 0 var(--ink)}
+.title small{display:block;font:500 14px/1.4 var(--f-body);color:var(--muted);text-shadow:none;margin-top:6px;letter-spacing:0}
+.hud{display:flex;align-items:center;gap:16px}
+.stat{display:flex;align-items:center;gap:8px;font-family:var(--f-pixel);font-size:22px;font-weight:600}
+.stat.coins{color:var(--gold)}
+.saved{font-size:13px;color:var(--moss);opacity:0;transition:opacity .4s}
+.saved.on{opacity:1}
+.segs{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;margin-bottom:22px}
+.segs i{height:10px;background:#1f2b52;box-shadow:inset 0 0 0 2px #2a3866}
+.segs i.on{background:var(--moss);box-shadow:inset 0 -3px 0 var(--moss-d)}
+.segs i.m{background:#2b2350;box-shadow:inset 0 0 0 2px #3b2f6e}
+.segs i.m.on{background:var(--violet);box-shadow:inset 0 -3px 0 #6a4fb8}
+
+/* scene */
+.scene{position:relative;height:clamp(250px,38vw,300px);margin-bottom:18px;clip-path:var(--notch);box-shadow:inset 0 0 0 3px var(--edge)}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%}
+.scene .trail{pointer-events:none}
+.station{position:absolute;transform:translate(-50%,-62%);display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;cursor:pointer;padding:6px;width:120px;text-align:center}
+.station .ic{position:relative;filter:drop-shadow(0 4px 0 rgba(7,11,22,.6))}
+.station .nm{font-family:var(--f-pixel);font-weight:600;font-size:16px;line-height:1.15;color:var(--text);text-shadow:2px 2px 0 var(--ink),-1px -1px 0 var(--ink),1px -1px 0 var(--ink),-1px 1px 0 var(--ink)}
+.station .st{font-size:12.5px;font-weight:700;line-height:1.2;color:var(--edge);background:rgba(7,11,22,.72);padding:2px 7px}
+.station.done .st{color:var(--moss)}
+.station.open .st{color:var(--gold)}
+.station.locked{cursor:not-allowed}
+.station.locked .ic svg.sp{filter:grayscale(1) brightness(.45)}
+.station .lk{position:absolute;right:-6px;bottom:-4px}
+.station .here{position:absolute;top:-16px;left:50%;transform:translateX(-50%);animation:bob 1s steps(2) infinite}
+@keyframes bob{50%{transform:translate(-50%,-4px)}}
+.station:hover:not(:disabled) .ic{transform:translateY(-2px)}
+
+/* dialog */
+.dlg{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start}
+.dlg .who{display:flex;flex-direction:column;align-items:center;gap:6px}
+.dlg .who .face{padding:8px}
+.dlg .tag{font-family:var(--f-pixel);font-size:14px;font-weight:600;color:var(--ink);background:var(--gold);padding:2px 8px;white-space:nowrap}
+.dlg .say{font-size:17px;line-height:1.65;min-height:3.3em}
+.dlg .say b{color:var(--gold);font-weight:700}
+.dlg .say .caret{display:inline-block;width:9px;height:16px;background:var(--edge);vertical-align:-2px;margin-left:2px;animation:blink .8s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+@media(max-width:560px){.dlg{grid-template-columns:1fr}.dlg .who{flex-direction:row}}
+
+.howto{margin-top:26px}
+.howto h3{font-family:var(--f-pixel);font-weight:600;font-size:20px;margin-bottom:12px}
+.howto ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:12px 26px}
+.howto li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;color:#d5dbf2;font-size:15.5px;line-height:1.5}
+.howto li svg{margin-top:3px}
+@media(max-width:600px){.howto ul{grid-template-columns:1fr}}
+.row{display:flex;gap:12px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:22px}
+
+/* buttons */
+.pbtn{border:none;cursor:pointer;font-family:var(--f-pixel);font-weight:600;font-size:18px;letter-spacing:.3px;padding:12px 22px 14px;background:var(--gold);color:#2a1a02;clip-path:var(--notch);box-shadow:inset 0 -5px 0 var(--gold-d),inset 0 0 0 3px var(--ink)}
+.pbtn:hover:not(:disabled){filter:brightness(1.07)}
+.pbtn:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 -2px 0 var(--gold-d),inset 0 0 0 3px var(--ink)}
+.pbtn:disabled{opacity:.45;cursor:not-allowed}
+.pbtn.dark{background:#26325c;color:var(--text);box-shadow:inset 0 -5px 0 #161f3d,inset 0 0 0 3px var(--ink)}
+.pbtn.violet{background:var(--violet);color:#160b33;box-shadow:inset 0 -5px 0 #6a4fb8,inset 0 0 0 3px var(--ink)}
+.link{background:none;border:none;cursor:pointer;color:var(--muted);font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--text)}
+
+/* quiz */
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.where{display:flex;align-items:center;gap:12px;font-weight:700;color:var(--muted);font-size:15px}
+.pips{display:flex;gap:5px}
+.pips i{width:14px;height:14px;background:#1f2b52;box-shadow:inset 0 0 0 2px #33426f}
+.pips i.cur{background:var(--gold);box-shadow:inset 0 -3px 0 var(--gold-d)}
+.pips i.ok{background:var(--moss);box-shadow:inset 0 -3px 0 var(--moss-d)}
+.pips i.no{background:var(--ember);box-shadow:inset 0 -3px 0 #9e3b30}
+h2.q{font-weight:700;font-size:23px;line-height:1.35;margin-bottom:16px;max-width:40ch}
+code{font-family:var(--f-code);font-size:.88em;font-weight:600;background:#0c1329;color:#cfe4ff;padding:1px 5px;box-shadow:inset 0 0 0 1px #2a3866;white-space:nowrap}
+.blocks{padding:18px;margin-bottom:18px;overflow-x:auto}
+.blocks svg{max-width:100%;height:auto;display:block}
+.blocks pre{font-family:var(--f-code);font-size:14px;line-height:1.6;color:#cfe4ff;white-space:pre-wrap}
+.menu{padding:14px}
+.menu ul{list-style:none;display:grid;gap:4px}
+.opt{width:100%;display:grid;grid-template-columns:18px 34px 1fr auto;align-items:center;gap:10px;padding:12px 12px;background:none;border:none;cursor:pointer;text-align:left;font-weight:600;font-size:17px;line-height:1.4;color:var(--text)}
+.opt .cur{visibility:hidden}
+.opt .key{font-family:var(--f-pixel);font-size:15px;font-weight:600;width:30px;height:30px;display:grid;place-items:center;background:#26325c;box-shadow:inset 0 -3px 0 #161f3d;color:var(--edge)}
+.opt .res{font-family:var(--f-pixel);font-size:15px;font-weight:600}
+.opt:hover:not(:disabled),.opt:focus-visible{background:rgba(223,230,255,.08)}
+.opt:hover:not(:disabled) .cur,.opt:focus-visible .cur{visibility:visible}
+.opt:focus-visible{outline:none}
+.opt:disabled{cursor:default}
+.opt.right{background:rgba(122,197,125,.18)}
+.opt.right .key{background:var(--moss);color:#0b2410;box-shadow:inset 0 -3px 0 var(--moss-d)}
+.opt.right .res{color:var(--moss)}
+.opt.wrong{background:rgba(226,101,79,.15)}
+.opt.wrong .key{background:var(--ember);color:#2b0904;box-shadow:inset 0 -3px 0 #9e3b30}
+.opt.wrong .res{color:var(--ember)}
+.opt.dim{opacity:.4}
+.keyhint{color:var(--dim);font-size:13.5px;margin-top:10px}
+@media (hover:none){.opt{grid-template-columns:34px 1fr auto}.opt .cur{display:none}.keyhint{display:none}}
+.fb{margin-top:16px;display:none}
+.fb.show{display:block;animation:pop .25s steps(3)}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.fb .say{min-height:0}
+.fb .head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
+.fb .head b{font-family:var(--f-pixel);font-size:21px;font-weight:600}
+.fb.ok .head b{color:var(--moss)} .fb.no .head b{color:var(--gold)}
+.fb .gain{display:flex;align-items:center;gap:6px;font-family:var(--f-pixel);color:var(--gold);font-size:19px}
+
+/* tower */
+h1.page{font-family:var(--f-pixel);font-weight:700;font-size:34px;line-height:1.1;margin-bottom:14px;text-shadow:3px 3px 0 var(--ink)}
+.log{display:grid;grid-template-columns:250px 1fr;gap:18px;margin-top:22px;align-items:start}
+@media(max-width:700px){.log{grid-template-columns:1fr}}
+.quests{display:grid;gap:8px}
+.quest{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;padding:12px;background:var(--panel2);border:none;cursor:pointer;text-align:left;clip-path:var(--notch);box-shadow:inset 0 0 0 3px #26325c}
+.quest b{display:block;font-family:var(--f-pixel);font-weight:600;font-size:17px;line-height:1.2}
+.quest small{display:block;font-size:13.5px;font-weight:700;color:var(--muted);margin-top:2px}
+.quest.sel{box-shadow:inset 0 0 0 3px var(--gold)}
+.quest.done small{color:var(--moss)}
+.quest.locked{cursor:not-allowed;opacity:.5}
+.quest .ic{display:grid;place-items:center}
+.detail h3{font-family:var(--f-pixel);font-weight:700;font-size:26px;line-height:1.15;margin-bottom:8px}
+.detail .story{color:#d5dbf2;margin-bottom:6px}
+.detail h4{font-family:var(--f-pixel);font-weight:600;font-size:18px;color:var(--gold);margin:22px 0 10px}
+.steps{list-style:none;display:grid;gap:10px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;line-height:1.55;font-size:16px;color:#dde2f5}
+.steps li:before{content:counter(s);font-family:var(--f-pixel);font-weight:600;font-size:15px;width:26px;height:26px;display:grid;place-items:center;background:#26325c;box-shadow:inset 0 -3px 0 #161f3d;color:var(--gold)}
+.checks{display:grid;gap:10px}
+.checks label{display:grid;grid-template-columns:22px 1fr;gap:10px;font-size:16px;line-height:1.5;cursor:pointer;color:#dde2f5}
+.checks input{width:20px;height:20px;margin-top:2px;accent-color:#7ac57d}
+.field{display:grid;gap:8px;margin-bottom:14px}
+.field label{font-weight:700;font-size:16px;line-height:1.45}
+.field input,.field textarea{width:100%;background:var(--slab);border:none;box-shadow:inset 0 0 0 3px #2a3866;color:var(--text);font:500 17px var(--f-body);padding:12px 14px;outline:none;clip-path:var(--notch)}
+.field input{max-width:200px}
+.field input:focus,.field textarea:focus{box-shadow:inset 0 0 0 3px var(--gold)}
+.field textarea{min-height:100px;resize:vertical;line-height:1.5}
+.field .meta{font-size:13.5px;color:var(--dim);font-weight:700}
+.field .meta.ok{color:var(--moss)}
+.field.good input{box-shadow:inset 0 0 0 3px var(--moss)}
+.field.bad input{box-shadow:inset 0 0 0 3px var(--ember)}
+.hints{display:flex;gap:10px;flex-wrap:wrap}
+.hint-btn{display:inline-flex;align-items:center;gap:8px;background:#2b2350;border:none;cursor:pointer;color:#e4dafc;font-weight:700;font-size:15px;padding:9px 14px;clip-path:var(--notch);box-shadow:inset 0 0 0 3px #4a3a86}
+.hint-btn.seen{background:#3b2f6e}
+.hint-btn:disabled{opacity:.5;cursor:not-allowed}
+.hint-text{margin-top:10px;padding:14px 16px;background:#1d1838;box-shadow:inset 0 0 0 3px #3b2f6e;clip-path:var(--notch);line-height:1.6;font-size:16px}
+.hint-text b{font-family:var(--f-pixel);font-weight:600;color:#cdb9ff;margin-right:6px}
+.m-msg{margin-top:14px;padding:13px 16px;font-weight:700;line-height:1.5;display:none;clip-path:var(--notch)}
+.m-msg.show{display:block}
+.m-msg.ok{background:rgba(122,197,125,.16);box-shadow:inset 0 0 0 3px var(--moss-d);color:#d6f5d7}
+.m-msg.no{background:rgba(226,101,79,.12);box-shadow:inset 0 0 0 3px #9e3b30;color:#ffd9d1}
+
+/* result */
+.total{display:flex;align-items:center;justify-content:center;gap:16px;margin:6px 0 10px}
+.total span{font-family:var(--f-pixel);font-weight:700;font-size:72px;line-height:1;color:var(--gold);text-shadow:4px 4px 0 var(--ink)}
+.summary{text-align:center;color:var(--muted);font-weight:600;max-width:46ch;margin:0 auto 24px}
+.emblems{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+@media(max-width:560px){.emblems{grid-template-columns:repeat(2,1fr)}}
+.emblem{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;text-align:center}
+.emblem b{font-family:var(--f-pixel);font-weight:600;font-size:16px;line-height:1.2}
+.emblem small{color:var(--muted);font-weight:700;font-size:13px}
+.emblem.off svg.sp{filter:grayscale(1) brightness(.45)}
+.emblem.off b{color:var(--dim)}
+.strip{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;margin-bottom:22px}
+@media(max-width:560px){.strip{grid-template-columns:repeat(6,1fr)}}
+.strip i{font-style:normal;font-family:var(--f-pixel);font-weight:600;font-size:15px;text-align:center;padding:6px 0 8px}
+.strip i.ok{background:var(--moss);color:#0b2410;box-shadow:inset 0 -4px 0 var(--moss-d)}
+.strip i.no{background:var(--ember);color:#2b0904;box-shadow:inset 0 -4px 0 #9e3b30}
+.note{color:#d5dbf2;margin-bottom:18px;max-width:62ch}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:var(--moss);color:#0b2410;font-weight:800;padding:12px 18px;clip-path:var(--notch);box-shadow:inset 0 -4px 0 var(--moss-d);opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;text-align:center}
+.toast.on{opacity:1}
+footer{margin-top:28px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--dim);font-size:14px;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">Gizemli Orman<small>İlhan'ın tekrar ve görev sayfası</small></div>
+    <div class="hud">
+      <span class="stat" title="Arka arkaya doğru"><span data-sp="flame" data-s="2"></span><span id="streak">0</span></span>
+      <span class="stat coins" title="Altın"><span data-sp="coin" data-s="2"></span><span id="coins">0</span></span>
+      <span class="saved" id="saved">Kaydedildi</span>
+    </div>
+  </header>
+  <div class="segs" id="segs" aria-hidden="true"></div>
+
+  <!-- MAP -->
+  <section id="vMap">
+    <div class="scene" id="scene">
+      <svg viewBox="0 0 760 300" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">
+        <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16224a"/><stop offset=".7" stop-color="#233466"/><stop offset="1" stop-color="#2c3f6e"/></linearGradient></defs>
+        <rect width="760" height="300" fill="url(#sky)"/>
+        <g fill="#dfe6ff" id="stars"></g>
+        <g id="moon"></g>
+        <polygon fill="#1b2c48" points="0,175 30,150 52,168 80,128 108,160 130,140 160,170 190,120 220,158 248,136 276,166 304,118 336,156 362,132 392,168 420,124 450,160 478,138 508,170 538,116 566,154 594,134 624,166 652,122 684,158 712,140 740,166 760,150 760,300 0,300"/>
+        <polygon fill="#142438" points="0,205 22,186 40,200 64,170 88,198 110,182 136,204 160,166 186,198 210,180 236,206 262,172 290,200 314,184 340,208 366,168 392,200 418,182 446,206 472,170 498,198 522,186 548,208 576,174 602,202 628,184 654,206 682,170 708,198 734,182 760,200 760,300 0,300"/>
+        <rect y="232" width="760" height="68" fill="#16301f"/>
+        <rect y="232" width="760" height="6" fill="#24492f"/>
+        <g fill="#1e3d28"><rect x="40" y="252" width="18" height="6"/><rect x="210" y="266" width="26" height="6"/><rect x="420" y="250" width="14" height="6"/><rect x="600" y="270" width="22" height="6"/><rect x="700" y="248" width="16" height="6"/></g>
+      </svg>
+      <svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M14 70 C 24 70, 28 46, 38 46 S 52 70, 62 70 S 76 42, 86 42" fill="none" stroke="#070b16" stroke-width="9" vector-effect="non-scaling-stroke" stroke-dasharray="9 9" opacity=".55"/>
+        <path d="M14 70 C 24 70, 28 46, 38 46 S 52 70, 62 70 S 76 42, 86 42" fill="none" stroke="#ead9a4" stroke-width="5" vector-effect="non-scaling-stroke" stroke-dasharray="9 9"/>
+      </svg>
+      <div id="stations"></div>
+    </div>
+
+    <div class="px">
+      <div class="dlg">
+        <div class="who"><div class="slab face"><span data-sp="wizard" data-s="5"></span></div><span class="tag">Bilge Büyücü</span></div>
+        <p class="say" id="wizText" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <div class="howto">
+      <h3>Nasıl oynanır</h3>
+      <ul>
+        <li><span data-sp="key" data-s="2"></span><span>Her soruda tek cevap hakkın var. İlk seçimin kaydedilir.</span></li>
+        <li><span data-sp="coin" data-s="2"></span><span>Doğru cevap 50 altın. Arka arkaya doğrularda her biri 25 altın daha.</span></li>
+        <li><span data-sp="lock" data-s="2"></span><span>Bir bölgeyi bitirince sıradaki bölge açılır.</span></li>
+        <li><span data-sp="crystal" data-s="2"></span><span>Kuledeki üç görevi Scratch projende yaparsın. Her görev 150 altın.</span></li>
+      </ul>
+    </div>
+    <div class="row">
+      <button class="pbtn dark hidden" id="reportMapBtn">Raporu kopyala</button>
+      <button class="pbtn hidden" id="resultBtn">Sonuçları gör</button>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="hidden" id="vQuiz">
+    <div class="qtop">
+      <button class="link" id="toMapBtn">Haritaya dön</button>
+      <div class="where"><span id="where"></span><div class="pips" id="pips"></div></div>
+    </div>
+    <h2 class="q" id="qtext"></h2>
+    <div class="slab blocks" id="qcode"></div>
+    <div class="px menu"><ul id="opts" role="list"></ul></div>
+    <p class="keyhint">Klavyede A, B, C, D tuşlarıyla da seçebilirsin. Enter ile devam edersin.</p>
+    <div class="fb px" id="fb">
+      <div class="dlg">
+        <div class="who"><div class="slab face"><span data-sp="wizard" data-s="4"></span></div></div>
+        <div class="say"><div class="head"><b id="fbHead"></b><span class="gain" id="fbGain"></span></div><div id="fbText"></div></div>
+      </div>
+    </div>
+    <div class="row"><button class="pbtn hidden" id="nextBtn">Devam et</button></div>
+  </section>
+
+  <!-- TOWER -->
+  <section class="hidden" id="vTower">
+    <button class="link" id="towerMapBtn">Haritaya dön</button>
+    <h1 class="page" style="margin-top:14px">Görev defteri</h1>
+    <div class="px">
+      <div class="dlg">
+        <div class="who"><div class="slab face"><span data-sp="wizard" data-s="4"></span></div><span class="tag">Bilge Büyücü</span></div>
+        <p class="say">Bilgini kanıtladın. Şimdi sıra projende. Her görevi Scratch'te yap, sonra burada kanıtını yaz. Kanıt doğru olmadan görev tamamlanmaz. Takılırsan ipuçlarına bak; üçüncü ipucu üç denemeden sonra açılır.</p>
+      </div>
+    </div>
+    <div class="log">
+      <div class="quests" id="quests"></div>
+      <div class="px detail" id="detail"></div>
+    </div>
+    <div class="row"><button class="pbtn dark" id="reportTowerBtn">Raporu kopyala</button></div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="hidden" id="vResult">
+    <button class="link" id="resMapBtn">Haritaya dön</button>
+    <div class="total"><span data-sp="coin" data-s="6"></span><span id="finalCoins">0</span></div>
+    <p class="summary" id="finalSub"></p>
+    <div class="emblems" id="emblems"></div>
+    <div class="strip" id="strip"></div>
+    <p class="note" id="finalMsg"></p>
+    <div class="px">
+      <div class="dlg">
+        <div class="who"><div class="slab face"><span data-sp="wizard" data-s="4"></span></div><span class="tag">Bilge Büyücü</span></div>
+        <p class="say">Sıradaki derste dev yenilince altın kazanacaksın. Topladığın altınla markette yeni kıyafetler ve güçler alacaksın.</p>
+      </div>
+    </div>
+    <div class="row"><button class="pbtn" id="reportBtn">Raporu kopyala</button></div>
+  </section>
+
+  <footer>
+    <span>Kodlayın, İlhan'ın atölyesi</span>
+    <button class="link" id="resetBtn">İlerlemeyi sıfırla</button>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status">Rapor kopyalandı. WhatsApp'tan öğretmenine gönder.</div>
+
+<script src="https://cdn.jsdelivr.net/npm/scratchblocks@3.6.4/build/scratchblocks.min.js"></script>
+<script>
+const REGIONS = [{"id": "koy", "name": "Köy", "icon": "house", "topic": "Mesajlar ve sıra", "badge": "Köy bekçisi", "intro": "Köyde mesajların ve <code>sira</code> değişkeninin oyunu nasıl yönettiğini göster.", "qs": [0, 1, 2, 3]}, {"id": "orman", "name": "Orman", "icon": "tree", "topic": "Savaş ve barlar", "badge": "Orman savaşçısı", "intro": "Ormanda kalkanın, canın ve barların nasıl çalıştığını kafanda çalıştır.", "qs": [4, 5, 6, 7]}, {"id": "market", "name": "Market", "icon": "stall", "topic": "Ekranlar ve kendi bloklar", "badge": "Market ustası", "intro": "Markette ekran değiştirmeyi ve kendi blokları çöz.", "qs": [8, 9, 10, 11]}];
+const Q = [{"t": "Bayrağa bastın, büyücü konuşuyor. Bu sırada <code>a</code>'ya basarsan ne olur?", "code": "when green flag clicked\nset [sira v] to [kilit]\nbroadcast (hazirlan v) and wait\n\nwhen I receive [saldiri v]\nif <(sira) = [oyuncu]> then\nsaldir (kilic_hasari) :: custom\nbroadcast (deve_saldir v)\nend", "o": ["Dev 10 hasar alır", "Hiçbir şey olmaz", "Dev karşılık verir, canın azalır", "Oyun durur"], "k": "eyJjIjogMSwgImUiOiAiQmF5cmFrIDxjb2RlPnNpcmE8L2NvZGU+J3nEsSA8Yj5raWxpdDwvYj4geWFwdMSxLiBTYXZhxZ/Dp8SxIHZ1cm1hZGFuIMO2bmNlIFwic8SxcmEgYmVuZGUgbWk/XCIgZGl5ZSBzb3J1eW9yOyBjZXZhcCBoYXnEsXIgb2xkdcSfdSBpw6dpbiA8Y29kZT5pZjwvY29kZT4naW4gacOnaSBoacOnIMOnYWzEscWfbcSxeW9yLiJ9"}, {"t": "Savaşçı <b>ikinci</b> cümlesini söylerken markete tıklarsan ne olur?", "code": "when I receive [savasci cevap v]\nsay [Tabiki ederim...] for (4) seconds\nset [sira v] to [koy]\nsay [Hazır olunca boşluk tuşuna bas] for (2) seconds\n\nwhen this sprite clicked\nif <(sira) = [koy]> then\nbroadcast (magaza_ac v)\nend", "o": ["Market açılır", "Hiçbir şey olmaz, savaşçı hâlâ konuşuyor", "Orman gelir", "Büyücü yeniden konuşur"], "k": "eyJjIjogMCwgImUiOiAixLBsayBjw7xtbGUgYml0aW5jZSA8Y29kZT5zaXJhPC9jb2RlPiBoZW1lbiA8Yj5rb3k8L2I+IG9sZHUuIE1hcmtldCBrdWtsYXPEsSBzYXZhxZ/Dp8SxbsSxbiBrb251xZ91cCBrb251xZ9tYWTEscSfxLFuYSBiYWttxLF5b3IsIHNhZGVjZSA8Y29kZT5zaXJhPC9jb2RlPid5YSBiYWvEsXlvci4ifQ=="}, {"t": "Köydesin, <code>sira</code> = koy. Boşluğa bastın. Ne olur?", "code": "when [space v] key pressed\nif <(sira) = [magaza]> then\nbroadcast (magaza_kapat v)\nelse\nif <(sira) = [koy]> then\nset [sira v] to [kilit]\nbroadcast (dialog_bitti v)\nend\nend", "o": ["Market açılır", "<code>sira</code> kilit olur, sonra orman gelir", "Hiçbir şey olmaz", "<code>sira</code> magaza olur"], "k": "eyJjIjogMSwgImUiOiAixLBsayBzb3J1IFwibWFya2V0dGUgbWl5aXo/XCI6IGhhecSxciwgbyB5w7x6ZGVuIDxjb2RlPmVsc2U8L2NvZGU+J2UgZ2XDp2VyLiBPcmFkYWtpIHNvcnUgXCJrw7Z5ZGUgbWl5aXo/XCI6IGV2ZXQuIDxjb2RlPnNpcmE8L2NvZGU+IGtpbGl0IG9sdXIgdmUgPGNvZGU+ZGlhbG9nX2JpdHRpPC9jb2RlPiBvcm1hbsSxIGdldGlyaXIuIEF5bsSxIHR1xZ8sIGJ1bHVuZHXEn3VuIHllcmUgZ8O2cmUgZmFya2zEsSBpxZ8geWFwxLF5b3IuIn0="}, {"t": "Can 1'in altına inince neden <code>broadcast ... and wait</code> kullanıyoruz?", "code": "if <(oyuncu_can) < [1]> then\nbroadcast (oyun_bitti v) and wait\nstop [all v]\nend", "o": ["Daha hızlı çalışsın diye", "GAME OVER yazısı görünsün, sonra her şey dursun diye", "Mesaj iki kez gitsin diye", "Fark etmez, ikisi aynı"], "k": "eyJjIjogMSwgImUiOiAiPGNvZGU+YW5kIHdhaXQ8L2NvZGU+IG9sbWFzYSA8Y29kZT5zdG9wIGFsbDwvY29kZT4gaGVtZW4gw6dhbMSxxZ/EsXIgdmUgeWF6xLEga3VrbGFzxLFuxLFuIDxjb2RlPnNob3c8L2NvZGU+IGRlbWVzaW5lIGbEsXJzYXQga2FsbWF6LiDDlm5jZSB5YXrEsSBnw7Zyw7xuw7xyLCBzb25yYSBveXVuIGR1cnVyLiJ9"}, {"t": "Kalkan açık (<code>savunma</code> = 1), canın 60. Dev 15 hasarla vurdu. Sonra ne olur?", "code": "define oyuncuya_saldir (hasar)\nif <(savunma) = [1]> then\nset [savunma v] to [0]\nelse\nchange [oyuncu_can v] by ((0) - (hasar))\nend", "o": ["Can 45, savunma 0", "Can 60, savunma 0", "Can 45, savunma 1", "Can 60, savunma 1"], "k": "eyJjIjogMSwgImUiOiAiS2Fsa2FuIGHDp8SxayBvbGR1xJ91IGnDp2luIGlsayB5b2wgw6dhbMSxxZ/EsXI6IHZ1cnXFn3Uga2Fsa2FuIHllciB2ZSBrxLFyxLFsxLFyICg8Y29kZT5zYXZ1bm1hPC9jb2RlPiAwIG9sdXIpLiA8Y29kZT5lbHNlPC9jb2RlPiDDp2FsxLHFn21hZMSxxJ/EsSBpw6dpbiBjYW4gNjAndGEga2FsxLFyLiJ9"}, {"t": "Aynı blok. Bu sefer kalkan kapalı (<code>savunma</code> = 0) ve canın 10. Dev 15 vurdu. Ne olur?", "code": "define oyuncuya_saldir (hasar)\nif <(savunma) = [1]> then\nset [savunma v] to [0]\nelse\nchange [oyuncu_can v] by ((0) - (hasar))\nend\nif <(oyuncu_can) < [1]> then\nbroadcast (oyun_bitti v) and wait\nstop [all v]\nend", "o": ["Can 10'da kalır", "Can 0'da durur, oyun devam eder", "Can -5 olur ve GAME OVER görünür", "Kalkan kendiliğinden açılır"], "k": "eyJjIjogMiwgImUiOiAiMTAg4oiSIDE1ID0g4oiSNS4gU2NyYXRjaCBjYW7EsSAwJ2RhIGR1cmR1cm1hei4g4oiSNSwgMSdkZW4ga8O8w6fDvGsgb2xkdcSfdSBpw6dpbiBhbHR0YWtpIDxjb2RlPmlmPC9jb2RlPiBHQU1FIE9WRVInxLEgZ8O2c3RlcmlyLiJ9"}, {"t": "Kalkanı kullandın. Kalkan barı kaç saniye sonra yeniden dolar?", "code": "when I receive [savunma_kullanıldı v]\nswitch costume to [defend bar1 v]\nrepeat (5)\nwait (1) seconds\nnext costume\nchange [savunma_bar v] by (1)\nend", "o": ["1 saniye", "5 saniye", "6 saniye", "Hiç dolmaz"], "k": "eyJjIjogMSwgImUiOiAiRMO2bmfDvCA1IGtleiBkw7Zuw7x5b3IsIGhlciB0dXJkYSAxIHNhbml5ZSBiZWtsaXlvcjogNSDDlyAxID0gNSBzYW5peWUuIDxjb2RlPndhaXQ8L2NvZGU+IDIgb2xzYXlkxLEgMTAgc2FuaXllIHPDvHJlcmRpLiJ9"}, {"t": "Bar dolu (<code>savunma_bar</code> = 5) ama kalkan zaten açık (<code>savunma</code> = 1). <code>s</code>'ye bastın. Ne olur?", "code": "when I receive [savunma v]\nif <(sira) = [oyuncu]> then\nif <<(savunma_bar) = [5]> and <(savunma) = [0]>> then\nset [savunma_bar v] to [0]\nset [savunma v] to [1]\nbroadcast (savunma_kullanıldı v)\nbroadcast (kalkan_goster v)\nelse\nthink [Can't use shield] for (1.5) seconds\nend\nend", "o": ["İkinci bir kalkan açılır", "Savaşçı \"Can't use shield\" diye düşünür", "Bar boşalır ama kalkan açılmaz", "Oyun durur"], "k": "eyJjIjogMSwgImUiOiAiPGNvZGU+YW5kPC9jb2RlPiBpa2kgxZ9hcnTEsW4gaWtpc2luaSBkZSBpc3Rlci4gQmFyIGRvbHUgYW1hIGthbGthbiB6YXRlbiBhw6fEsWssIHlhbmkgaWtpbmNpIMWfYXJ0IHR1dG11eW9yLiBCdSB5w7x6ZGVuIDxjb2RlPmVsc2U8L2NvZGU+IMOnYWzEscWfxLFyLiJ9"}, {"t": "Markete girince büyücü neden görünmüyor?", "code": "when backdrop switches to [Woods v]\nhide\n\nwhen backdrop switches to [village v]\nshow", "o": ["Market kuklası onu gizliyor", "Büyücü, dekor Woods olunca kendini gizliyor", "<code>oyun_kontrol</code> onu siliyor", "Büyücü markete giremiyor, bu bir hata"], "k": "eyJjIjogMSwgImUiOiAiQsO8ecO8Y8O8IGtlbmRpIGthcmFyxLFuxLEgdmVyaXlvcjogZGVrb3IgPGI+V29vZHM8L2I+IG9sdW5jYSBnaXpsZW5peW9yLCBrw7Z5ZSBkw7Zuw7xuY2UgZ8O2csO8bsO8eW9yLiBNZXNhaiBnw7ZuZGVybWVkZW4sIGRla29ydW4gZGXEn2nFn21lc2luaSBvbGF5IG9sYXJhayBrdWxsYW5tYWsgw6dvayB0ZW1peiBiaXIgw6fDtnrDvG0uIn0="}, {"t": "Savaşçı <b>1.</b> kıyafette. Marketteyken sol oka bastın. Ne olur?", "code": "when [left arrow v] key pressed\nif <(sira) = [magaza]> then\nswitch costume to ((costume [number v]) - (1))\nend", "o": ["Hata verir, 0. kıyafet yok", "1. kıyafette kalır", "Son kıyafete geçer", "2. kıyafete geçer"], "k": "eyJjIjogMiwgImUiOiAiMSDiiJIgMSA9IDAuIFNjcmF0Y2ggMC4ga8SxeWFmZXRpIGJ1bGFtYXnEsW5jYSBsaXN0ZW5pbiBzb251bmEgZMO2bmVyLiBCw7Z5bGVjZSBzb2wgb2sga8SxeWFmZXRsZXIgYXJhc8SxbmRhIGJhxZ9hIHNhcmFyLCBla3N0cmEga29kIGdlcmVrbWV6LiJ9"}, {"t": "Büyücü için bir kendi blok yapıldı. Alttaki satır çalışınca büyücü ne yapar?", "code": "define konus (metin) (sure)\nsay (metin) for (sure) seconds\n\nkonus [Bu bir iskelet!] (3) :: custom", "o": ["3 saniye boyunca \"metin\" der", "3 saniye boyunca \"Bu bir iskelet!\" der", "\"Bu bir iskelet!\" der ve hiç susmaz", "Hiçbir şey olmaz, blok boş"], "k": "eyJjIjogMSwgImUiOiAiUGFyYW50ZXogacOnaW5kZWtpIGRlxJ9lcmxlciBnaXJkaWxlcmUgZ2lkZXI6IDxjb2RlPm1ldGluPC9jb2RlPiA9IFwiQnUgYmlyIGlza2VsZXQhXCIsIDxjb2RlPnN1cmU8L2NvZGU+ID0gMy4gQXluxLEgYmxvxJ91IGhlciBkw7zFn21hbiBpw6dpbiBmYXJrbMSxIGPDvG1sZXlsZSBrdWxsYW5hYmlsaXJzaW4uIn0="}, {"t": "Kendi blok (My Blocks) en çok hangi durumda işe yarar?", "code": null, "o": ["Farklı kuklalardaki kodları birleştirmek için", "Aynı kuklanın içinde tekrar eden kodu tek isimde toplamak için", "Yeni bir değişken oluşturmak için", "Bir mesajı birçok kuklaya göndermek için"], "k": "eyJjIjogMSwgImUiOiAiS2VuZGkgYmxvayBzYWRlY2UgeWFwxLFsZMSxxJ/EsSBrdWtsYWRhIGfDtnLDvG7DvHIuIEZhcmtsxLEga3VrbGFsYXIgYXJhc8SxbmRha2kgdGVrcmFyIGnDp2luIG1lc2FqIGt1bGxhbsSxeW9ydXo6IHRlayBiaXIgPGNvZGU+aGF6aXJsYW48L2NvZGU+IG1lc2FqxLEgYsO8dMO8biBidXRvbmxhcsSxIGF5bsSxIGFuZGEgZ2l6bGl5b3IuIn0="}];
+const M = [{"id": "kristal", "icon": "crystal", "title": "Güç Kristali", "sub": "Güç vuruşunu çalıştır", "story": "Ormanda <code>w</code>'ye bastığında savaşçın \"hazır değilim\" diyor. Güç barı dolu görünse bile vuruş gelmiyor. Bir dedektif gibi sebebini bul ve düzelt.", "steps": ["Ne bekliyorsun, ne oluyor? Önce bunu tek cümleyle söyle.", "Değişkenler'de güç barıyla ilgili değişkenlerin kutucuklarını işaretle ve oyunda sahneden izle.", "Bu değerleri hangi kuklaların değiştirdiğini bul: kuklaları tek tek gez.", "Tek bir şeyi değiştir, sonra bayrağa basıp test et. Ormanda <code>w</code> çalışana kadar devam et."], "note": {"label": "Hatanın sebebini kendi cümlenle yaz:", "min": 40}, "fields": [{"label": "Düzelttikten sonra oyun başladığında sahnede <code>guclu_vurus_bar</code> kaç yazıyor?", "short": "Başlangıçta guclu_vurus_bar", "k": "WyI1IiwgImJlxZ8iLCAiYmVzIl0="}, {"label": "Kaç kuklada değişiklik yaptın?", "short": "Değişiklik yapılan kukla sayısı", "k": "WyIyIiwgImlraSJd"}], "h": ["IlNhaG5lZGUgPGNvZGU+Z3VjbHVfdnVydXNfYmFyPC9jb2RlPifEsW4ga3V0dWN1xJ91bnUgYcOnLiBPcm1hbmRhIGthw6cgeWF6xLF5b3I/IFNhdmHFn8OnxLEgdnVybWFrIGnDp2luIGJ1IHNhecSxbsSxbiA1IG9sbWFzxLFuxLEgYmVrbGl5b3IuIg==", "IkRlxJ9pxZ9rZW5sZXIgbGlzdGVzaW5kZSBhZGxhcsSxIGJpcmJpcmluZSDDp29rIGJlbnpleWVuIGlraSBkZcSfacWfa2VuIHZhci4gU2F2YcWfw6fEsSBoYW5naXNpbmUgYmFrxLF5b3IsIGRpxJ9lciBrdWtsYWxhciBoYW5naXNpbmkgZGXEn2nFn3Rpcml5b3I/Ig==", "Ijxjb2RlPm95dW5fa29udHJvbDwvY29kZT4nw7xuIGJheXJhayBzY3JpcHRpbmUgdmUgPGNvZGU+cG93ZXJmdWwgaGl0IGJhcjwvY29kZT4nxLFuIDxjb2RlPmd1Y19rdWxsYW5pbGRpPC9jb2RlPiBzY3JpcHRpbmUgYmFrLiBNZW7DvGRlIHNlw6dpbGkgZGXEn2nFn2tlbiwgc2F2YcWfw6fEsW7EsW4gYmFrdMSxxJ/EsSBkZcSfacWfa2VubGUgYXluxLEgbcSxPyI="]}, {"id": "yerles", "icon": "ruler", "title": "Yerleşme Büyüsü", "sub": "yerles bloğunu bitir", "story": "Savaşçın markete girip çıkınca köyde ve ormanda farklı yerde, farklı boyda duruyor. Warrior'da başladığın <code>yerles</code> bloğu bunu tek yerden çözecek.", "steps": ["Önce karar ver: köyde savaşçı hangi konumda ve hangi boyda durmalı? Ormanda?", "<code>yerles</code>'in tanımına bak: üç girdisi var ama biri hiç kullanılmıyor. Eksik bloğu tanıma ekle.", "Warrior'daki dört scriptte (<code>hazirlan</code>, <code>savas_basla</code>, <code>magaza_ac</code>, <code>magaza_kapat</code>) eski konum ve boyut bloklarını <code>yerles</code> ile değiştir.", "Kenarda boşta duran girdi bloğunu sil.", "Test et: markete gir, çık, ormana geç. Savaşçı her yerde doğru boyda mı?"], "note": {"label": "Köy ve orman için hangi konumu ve boyutu seçtin? Neden?", "min": 30}, "fields": [{"label": "Warrior kuklasında <code>yerles</code> bloğunu kaç kez kullandın?", "short": "yerles kullanım sayısı", "k": "WyI0IiwgImTDtnJ0IiwgImRvcnQiXQ=="}, {"label": "<code>define yerles</code> şapkasının altında kaç blok var?", "short": "Tanımdaki blok sayısı", "k": "WyIyIiwgImlraSJd"}], "h": ["IlBlbWJlIDxjb2RlPmRlZmluZTwvY29kZT4gxZ9hcGthc8SxbmRha2kgPGNvZGU+Ym95dXQ8L2NvZGU+IHl1dmFybGHEn8SxbsSxIHR1dHVwIHPDvHLDvGtsZXlpbmNlIGJpciBrb3B5YXPEsSDDp8Sxa2FyLiI=", "IkfDtnLDvG7DvG0ga2F0ZWdvcmlzaW5kZSBib3l1dHUgecO8emRlIG9sYXJhayBheWFybGF5YW4gYmlyIGJsb2sgdmFyLiBLb3B5YWxhZMSxxJ/EsW4gPGNvZGU+Ym95dXQ8L2NvZGU+IG9udW4gacOnaW5lIGdpcmVjZWsuIg==", "IkhlciBzY3JpcHR0ZSBlc2tpIGtvbnVtIHZlIGJveXV0IGJsb2tsYXLEsW7EsSBzaWwsIEJsb2tsYXLEsW0nZGFuIDxjb2RlPnllcmxlczwvY29kZT4naSBhbCB2ZSDDvMOnIGt1dHV5YSB4LCB5IHZlIGJveXV0dSB5YXouIFRvcGxhbSBkw7ZydCBzY3JpcHQuIg=="]}, {"id": "temizlik", "icon": "broom", "title": "Orman Temizliği", "sub": "Hiç çalışmayan kodları sil", "needs": "kristal", "story": "İyi bir büyücü kulesini temiz tutar. Projende hiç çalışmayan kodlar var; bunlar ileride hata aramayı zorlaştırır. Aşağıdaki listeyi tek tek bul ve sil.", "steps": ["Bir scripti silmeden önce sor: \"Bunu başlatan bir şey var mı?\"", "Listede bulduğun her şeyi silince kutucuğunu işaretle.", "Bitince oyunu baştan oyna: köy, market ve orman hâlâ çalışıyor mu?"], "checklist": ["Warrior: <code>start</code> mesajıyla başlayan <code>character</code> scripti", "Warrior: altı boş <code>w</code> tuşu scripti ve altı boş <code>deve_saldir</code> şapkası", "Warrior: ikinci boşluk tuşu scripti (koşulunda boş kutu olan)", "market: <code>start</code> scripti ve ikinci tıklama scripti", "kalkan: boşta duran <code>wait</code> ve <code>savunma_bar</code> blokları", "Değişkenler: <code>guclu_vurus</code>, <code>oyuncu</code>, <code>character</code>"], "note": {"label": "Çalışmayan kodları silmek neden önemli? Kendi cümlenle yaz:", "min": 30}, "fields": [{"label": "<code>start</code> mesajını kaç kukla gönderiyor?", "short": "start'ı gönderen kukla sayısı", "k": "WyIwIiwgInPEsWbEsXIiLCAic2lmaXIiLCAiaGnDpyIsICJoaWMiLCAiaGnDp2JpcmkiLCAiaGljYmlyaSIsICJ5b2siXQ=="}, {"label": "Temizlikten sonra Değişkenler listesinde kaç değişken kaldı?", "short": "Kalan değişken sayısı", "k": "WyI5IiwgImRva3V6Il0="}], "h": ["IkJpciBtZXNhasSxIGtpbWluIGfDtm5kZXJkacSfaW5pIGJ1bG1hayBpw6dpbiBrdWtsYWxhcmRha2kgPGNvZGU+YnJvYWRjYXN0PC9jb2RlPiBibG9rbGFyxLFuYSBiYWsuIEfDtm5kZXJlbiB5b2tzYSBvIG1lc2FqxLEgYmVrbGV5ZW4gc2NyaXB0IGhpw6cgw6dhbMSxxZ9tYXouIg==", "IkRlxJ9pxZ9rZW5pIHNpbG1layBpw6dpbiBEZcSfacWfa2VubGVyIGxpc3Rlc2luZGUgw7x6ZXJpbmUgc2HEnyB0xLFrbGEuIFNjcmlwdGkgc2lsbWVrIGnDp2luIMWfYXBrYXPEsW5kYW4gdHV0dXAgc29sZGFraSBibG9rIGxpc3Rlc2luZSBixLFyYWsuIg==", "IkthbG1hc8SxIGdlcmVrZW4gZGXEn2nFn2tlbmxlcjogPGNvZGU+b3l1bmN1X2NhbjwvY29kZT4sIDxjb2RlPmR1c21hbl9jYW48L2NvZGU+LCA8Y29kZT5raWxpY19oYXNhcmk8L2NvZGU+LCA8Y29kZT5zYXZ1bm1hPC9jb2RlPiwgPGNvZGU+c2F2dW5tYV9iYXI8L2NvZGU+LCA8Y29kZT5ndWNsdV92dXJ1c19iYXI8L2NvZGU+LCA8Y29kZT5hbHRpbjwvY29kZT4sIDxjb2RlPnNldml5ZTwvY29kZT4sIDxjb2RlPnNpcmE8L2NvZGU+LiI="]}];
+const KEY = 'kodlayin-ilhan-gizemli-orman-tekrar-v1';
+const RKEY = KEY + '-resets';
+const N = Q.length;
+const $ = id => document.getElementById(id);
+
+/* ---------- pixel sprites ---------- */
+const PAL={k:'#070b16',g:'#f2c14e',G:'#b9822a',y:'#fff1a8',w:'#eef1fb',r:'#e2654f',R:'#9e3b30',m:'#7ac57d',M:'#3f7d4a',b:'#8a5a3a',B:'#5c3a26',p:'#9b7be0',P:'#5b3f9e',s:'#f1c7a0',c:'#7fd6e8',C:'#3b8fb0',n:'#3a4c86',N:'#26325c',o:'#f08c3a',e:'#8a93ad',E:'#5a6385',l:'#dfe6ff'};
+const SP={
+ coin:["...kkkk...",".kkggggkk.",".kgyygggk.","kgyggggGGk","kgygggggGk","kggggggGGk","kgggggGGGk",".kgggGGGk.",".kkGGGGkk.","...kkkk..."],
+ flame:["....k....","...kok...","...koyk..","..koyyok.",".koyyyyok",".korryrok",".korrrrok","..korrok.","...kkkk.."],
+ house:[".....kk.....","....krrk....","...krrrrk...","..krrrrrrk..",".krrrrrrrrk.","kkkkkkkkkkkk",".kbbbbbbbbk.",".kbyybbBBbk.",".kbyybbBBbk.",".kbbbbbBBbk.",".kbbbbbBBbk.",".kkkkkkkkkk."],
+ tree:[".....kk.....","....kmmk....","...kmmmmk...","..kmmMmmmk..","...kmmmmk...","..kmmmmMmk..",".kmmMmmmmmk.","..kmmmmmmk..",".kmmmmMmmmmk","kkkkkbbkkkkk",".....bb.....","....kBBk...."],
+ stall:["kkkkkkkkkkkk","krwrwrwrwrwk","krwrwrwrwrwk","kkkkkkkkkkkk",".kb......bk.",".kb.gg.c.bk.",".kbkkkkkkbk.",".kbBBBBBBbk.",".kbBBBBBBbk.",".kbBBBBBBbk.",".kkkkkkkkkk."],
+ tower:["....kpk.....","...kpppk....","..kpppppk...",".kpppPpppk..","..knnnnnk...","..knnynnk...","..knnnnnk...","..knnnnnk...","..knnynnk...","..knnnnnk...",".knnnnnnnk..",".kkkkkkkkk.."],
+ crystal:["...kkkk...","..kccwck..",".kccwcCck.","kccwcccCck","kcccccCCck",".kcccCCck.","..kcCCck..","...kCck...","....kk...."],
+ ruler:["kkkkkkkkkkkk","kgkggkggkggk","kgkggkggkggk","kggggggggggk","kGGGGGGGGGGk","kkkkkkkkkkkk"],
+ broom:["..........kk",".........kbk","........kbk.",".......kbk..","......kbk...",".....kbk....","...kkkkk....","..kgggGk....",".kgggGGk....","kgggGGk.....","kggGGk......","kkkkk......."],
+ lock:["..kkkk..",".kEEEEk.",".kE..Ek.","kkkkkkkk","kgggggGk","kggkkgGk","kgggggGk","kkkkkkkk"],
+ key:["..kkk.......",".kgggk......","kgk.kgkkkkkk","kgk.kggggggk",".kgggkkGkGkk","..kkk..k.k.."],
+ wizard:[".....kk.....","....kppk....","...kpppPk...","..kpppppPk..",".kkkkkkkkkk.","..kssssssk..","..kskssksk..","..kwwssswk..",".kwwwwwwwwk.",".kwwwwwwwwk.","..kwwwwwwk..","...kkkkkk..."],
+ moon:["...llll...",".llllllll.",".lllllelll","llllllllll","lllelllllll".slice(0,10),"llllllllel","llllllllll",".lllelllll",".llllllll.","...llll..."],
+ here:["kkkkkkk","kgggggk",".kgggk.","..kgk..","...k..."],
+ check:["......kk",".....kmk","k...kmk.","kmk.kmk.",".kmkmk..","..kmk...","...k...."]
+};
+function sprite(name,s){
+  const g=SP[name]; if(!g) return '';
+  const h=g.length, w=Math.max(...g.map(r=>r.length)); let rects='';
+  g.forEach((row,y)=>{ [...row].forEach((ch,x)=>{ if(PAL[ch]) rects+='<rect x="'+x+'" y="'+y+'" width="1.02" height="1.02" fill="'+PAL[ch]+'"/>'; }); });
+  return '<svg class="sp" viewBox="0 0 '+w+' '+h+'" width="'+(w*s)+'" height="'+(h*s)+'" shape-rendering="crispEdges" aria-hidden="true">'+rects+'</svg>';
+}
+function paintSprites(root){ (root||document).querySelectorAll('[data-sp]').forEach(el=>{ if(!el.firstChild) el.innerHTML=sprite(el.dataset.sp,+el.dataset.s||2); }); }
+
+/* ---------- state ---------- */
+function freshState(){
+  return {started:false, view:'map', region:0, qi:0, answers:{}, coins:0, streak:0, best:0, sel:M[0].id,
+    missions:Object.fromEntries(M.map(m=>[m.id,{fails:0, hints:[false,false,false], vals:{}, note:'', checks:{}, done:false}])),
+    startedAt:null, quizDoneAt:null, finishedAt:null, greeted:false};
+}
+let S=freshState();
+function decode(k){ const bin=atob(k); const by=new Uint8Array(bin.length); for(let j=0;j<bin.length;j++) by[j]=bin.charCodeAt(j); return JSON.parse(new TextDecoder().decode(by)); }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); const el=$('saved'); el.classList.add('on'); clearTimeout(save.t); save.t=setTimeout(()=>el.classList.remove('on'),1400);}catch(e){} }
+function load(){ try{ const r=localStorage.getItem(KEY); if(!r) return; const o=JSON.parse(r); if(!o||typeof o!=='object'||!o.answers) return;
+  const base=freshState(); S=Object.assign(base,o);
+  M.forEach(m=>{ S.missions[m.id]=Object.assign(freshState().missions[m.id],(o.missions||{})[m.id]||{}); });
+  if(!M.some(m=>m.id===S.sel)) S.sel=M[0].id; }catch(e){} }
+function resets(){ try{ return parseInt(localStorage.getItem(RKEY)||'0',10)||0; }catch(e){ return 0; } }
+
+const answered=i=>!!S.answers[i];
+const regionQs=r=>REGIONS[r].qs;
+const regionAnswered=r=>regionQs(r).filter(answered).length;
+const regionCorrect=r=>regionQs(r).filter(i=>S.answers[i]&&S.answers[i].ok).length;
+const quizDone=()=>Q.every((_,i)=>answered(i));
+const totalCorrect=()=>Q.filter((_,i)=>S.answers[i]&&S.answers[i].ok).length;
+const missionsDone=()=>M.filter(m=>S.missions[m.id].done).length;
+function regionUnlocked(r){ if(r===0) return true; if(r===REGIONS.length) return quizDone(); return regionAnswered(r-1)===regionQs(r-1).length; }
+function missionUnlocked(m){ return quizDone() && (!m.needs || S.missions[m.needs].done); }
+
+function hud(){
+  $('coins').textContent=S.coins; $('streak').textContent=S.streak;
+  $('segs').innerHTML=Q.map((_,i)=>'<i class="'+(answered(i)?'on':'')+'"></i>').join('')+M.map(m=>'<i class="m '+(S.missions[m.id].done?'on':'')+'"></i>').join('');
+}
+function showView(v){
+  S.view=v;
+  [['map','vMap'],['quiz','vQuiz'],['tower','vTower'],['result','vResult']].forEach(([k,id])=>$(id).classList.toggle('hidden',k!==v));
+  window.scrollTo(0,0);
+}
+
+/* ---------- map ---------- */
+const POS=[[14,70],[38,46],[62,70],[86,42]];
+function wizardLine(){
+  if(!S.started) return 'Hoş geldin, savaşçı <b>İlhan</b>. Ailen ormanın derinliklerinde bir yerde. Oraya gitmeden önce bilgini sınamam gerek. Köyden başla, ormanı geç, markete uğra. Kulemde seni üç görev bekliyor.';
+  if(!quizDone()){ const r=REGIONS.findIndex((_,j)=>regionAnswered(j)<regionQs(j).length); return 'Sıradaki durak: <b>'+REGIONS[r].name+'</b>. '+REGIONS[r].intro; }
+  if(missionsDone()<M.length) return 'Üç bölgeyi de geçtin. Kulemin kapısı açık; görevler seni bekliyor. Kanıtını yazmadan bir görev tamamlanmaz.';
+  return 'Bütün görevleri tamamladın, savaşçı. Raporunu kopyalayıp öğretmenine göndermeyi unutma.';
+}
+let typer=null;
+function typeInto(el,html){
+  clearInterval(typer);
+  const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce){ el.innerHTML=html; return; }
+  const tmp=document.createElement('div'); tmp.innerHTML=html; const plain=tmp.textContent; let i=0;
+  el.innerHTML='<span></span><span class="caret"></span>'; const span=el.firstChild;
+  const finish=()=>{ clearInterval(typer); el.innerHTML=html; el.onclick=null; };
+  el.onclick=finish;
+  typer=setInterval(()=>{ i+=2; span.textContent=plain.slice(0,i); if(i>=plain.length) finish(); },22);
+}
+function renderMap(){
+  typeInto($('wizText'),wizardLine());
+  const box=$('stations'); box.innerHTML='';
+  const nodes=[...REGIONS.map((r,j)=>({icon:r.icon,name:r.name,j})),{icon:'tower',name:'Büyücünün Kulesi',j:REGIONS.length}];
+  let curSet=false;
+  nodes.forEach((n,idx)=>{
+    const b=document.createElement('button'); b.className='station';
+    const un=regionUnlocked(n.j); let st,cls;
+    if(n.j<REGIONS.length){
+      const a=regionAnswered(n.j), t=regionQs(n.j).length;
+      if(!un){cls='locked';st='Kilitli';}
+      else if(a===t){cls='done';st=regionCorrect(n.j)+'/'+t+' doğru';}
+      else {cls='open';st=a?a+'/'+t+' cevaplandı':t+' soru';}
+    } else {
+      const d=missionsDone();
+      if(!un){cls='locked';st='Kilitli';} else if(d===M.length){cls='done';st='3/3 görev';} else {cls='open';st=d+'/3 görev';}
+    }
+    b.classList.add(cls); if(!un){ b.disabled=true; b.setAttribute('aria-label',n.name+', kilitli'); }
+    const here = cls==='open' && !curSet; if(here) curSet=true;
+    b.style.left=POS[idx][0]+'%'; b.style.top=POS[idx][1]+'%';
+    b.innerHTML='<span class="ic">'+(here?'<span class="here">'+sprite('here',3)+'</span>':'')+sprite(n.icon,4)+(un?'':'<span class="lk">'+sprite('lock',2)+'</span>')+'</span><span class="nm">'+n.name+'</span><span class="st">'+st+'</span>';
+    b.onclick=()=>{ if(regionUnlocked(n.j)) openRegion(n.j); };
+    box.appendChild(b);
+  });
+  $('reportMapBtn').classList.toggle('hidden',!S.started);
+  $('resultBtn').classList.toggle('hidden',!quizDone());
+}
+function openRegion(j){
+  if(!regionUnlocked(j)) return;
+  if(!S.started){ S.started=true; S.startedAt=new Date().toISOString(); }
+  if(j===REGIONS.length){ save(); showView('tower'); renderTower(); return; }
+  S.region=j; const qs=regionQs(j); const first=qs.find(i=>!answered(i)); S.qi=first===undefined?qs[0]:first;
+  save(); showView('quiz'); renderQ();
+}
+
+/* ---------- quiz ---------- */
+let sbStyled=false;
+function renderBlocks(el,code){
+  el.innerHTML='';
+  if(!code){ el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  try{
+    if(!window.scratchblocks) throw 0;
+    if(!sbStyled&&scratchblocks.appendStyles){ scratchblocks.appendStyles(); sbStyled=true; }
+    el.appendChild(scratchblocks.render(scratchblocks.parse(code,{languages:['en']}),{style:'scratch3',scale:0.78}));
+  }catch(e){ const pre=document.createElement('pre'); pre.textContent=code; el.appendChild(pre); }
+}
+function pips(){ const qs=regionQs(S.region); $('pips').innerHTML=qs.map(i=>{const a=S.answers[i]; return '<i class="'+(a?(a.ok?'ok':'no'):(i===S.qi?'cur':''))+'"></i>';}).join(''); }
+function renderQ(){
+  const r=S.region, qs=regionQs(r), pos=qs.indexOf(S.qi), q=Q[S.qi];
+  $('where').textContent=REGIONS[r].name+', soru '+(pos+1)+'/'+qs.length;
+  pips();
+  $('qtext').innerHTML=q.t;
+  renderBlocks($('qcode'),q.code);
+  const ul=$('opts'); ul.innerHTML='';
+  q.o.forEach((txt,j)=>{
+    const li=document.createElement('li');
+    const b=document.createElement('button'); b.className='opt'; b.dataset.j=j;
+    b.innerHTML='<span class="cur">'+sprite('here',2).replace('<svg','<svg style="transform:rotate(-90deg)"')+'</span><span class="key">'+'ABCD'[j]+'</span><span>'+txt+'</span><span class="res"></span>';
+    b.onclick=()=>answer(j); li.appendChild(b); ul.appendChild(li);
+  });
+  $('fb').className='fb px'; $('nextBtn').classList.add('hidden');
+  const a=S.answers[S.qi]; if(a) paint(a.pick,decode(q.k),a.gained);
+}
+function paint(pick,k,gained){
+  [...$('opts').querySelectorAll('.opt')].forEach((b,j)=>{
+    b.disabled=true;
+    if(j===k.c){ b.classList.add('right'); b.querySelector('.res').textContent='Doğru'; }
+    else if(j===pick){ b.classList.add('wrong'); b.querySelector('.res').textContent='Senin seçimin'; }
+    else b.classList.add('dim');
+  });
+  const ok=pick===k.c;
+  $('fb').className='fb px show '+(ok?'ok':'no');
+  $('fbHead').textContent=ok?'Doğru!':'Doğru cevap: '+'ABCD'[k.c];
+  $('fbGain').innerHTML=ok?'+'+gained+' '+sprite('coin',2):'';
+  $('fbText').innerHTML=k.e;
+  const qs=regionQs(S.region), last=qs.indexOf(S.qi)===qs.length-1;
+  $('nextBtn').textContent= last ? (S.region===REGIONS.length-1?'Kuleye çık':'Bölgeyi bitir') : 'Sonraki soru';
+  $('nextBtn').classList.remove('hidden');
+  pips();
+}
+function answer(j){
+  if(S.answers[S.qi]) return;
+  const k=decode(Q[S.qi].k), ok=j===k.c; let gained=0;
+  if(ok){ S.streak++; gained=50+(S.streak>1?25:0); S.coins+=gained; S.best=Math.max(S.best,S.streak); } else S.streak=0;
+  S.answers[S.qi]={pick:j,ok,gained};
+  if(quizDone()&&!S.quizDoneAt) S.quizDoneAt=new Date().toISOString();
+  save(); hud(); paint(j,k,gained); $('nextBtn').focus({preventScroll:true});
+}
+function nextQ(){
+  const qs=regionQs(S.region), pos=qs.indexOf(S.qi);
+  if(pos<qs.length-1){ S.qi=qs[pos+1]; save(); renderQ(); window.scrollTo(0,0); return; }
+  if(S.region===REGIONS.length-1&&quizDone()){ save(); showView('tower'); renderTower(); return; }
+  save(); showView('map'); renderMap();
+}
+document.addEventListener('keydown',e=>{
+  if(S.view!=='quiz'||e.ctrlKey||e.metaKey||e.altKey) return;
+  if(/^(INPUT|TEXTAREA)$/.test((e.target||{}).tagName||'')) return;
+  const map={a:0,b:1,c:2,d:3,'1':0,'2':1,'3':2,'4':3}; const k=e.key.toLowerCase();
+  if(k in map && !S.answers[S.qi]){ e.preventDefault(); answer(map[k]); }
+  else if(e.key==='Enter' && S.answers[S.qi] && document.activeElement!==$('nextBtn')){ e.preventDefault(); nextQ(); }
+});
+
+/* ---------- tower ---------- */
+const norm=s=>String(s||'').trim().toLocaleLowerCase('tr-TR').replace(/[.!]/g,'').replace(/\s+/g,' ');
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+function renderTower(){
+  const qbox=$('quests'); qbox.innerHTML='';
+  if(!missionUnlocked(M.find(m=>m.id===S.sel))) S.sel=M.find(m=>missionUnlocked(m)&&!S.missions[m.id].done)?.id||M[0].id;
+  M.forEach(m=>{
+    const st=S.missions[m.id], un=missionUnlocked(m);
+    const b=document.createElement('button');
+    b.className='quest'+(st.done?' done':'')+(un?'':' locked')+(S.sel===m.id?' sel':'');
+    const sub= st.done?'Tamamlandı':un?'150 altın':'Önce '+M.find(x=>x.id===m.needs).title;
+    b.innerHTML='<span class="ic">'+sprite(st.done?'check':m.icon,st.done?4:3)+'</span><span><b>'+m.title+'</b><small>'+sub+'</small></span>';
+    if(!un) b.disabled=true;
+    b.onclick=()=>{ if(!missionUnlocked(m)) return; S.sel=m.id; save(); renderTower(); };
+    qbox.appendChild(b);
+  });
+  renderDetail(M.find(m=>m.id===S.sel));
+}
+function renderDetail(m){
+  const st=S.missions[m.id], box=$('detail');
+  let h='<h3>'+m.title+'</h3><p class="story">'+m.story+'</p><h4>Ne yapacaksın</h4><ol class="steps">'+m.steps.map(s=>'<li><span>'+s+'</span></li>').join('')+'</ol>';
+  if(m.checklist) h+='<h4>Temizlik listesi</h4><div class="checks">'+m.checklist.map((c,ci)=>'<label><input type="checkbox" data-ci="'+ci+'"'+(st.checks[ci]?' checked':'')+(st.done?' disabled':'')+'><span>'+c+'</span></label>').join('')+'</div>';
+  h+='<h4>Kanıt</h4>';
+  m.fields.forEach((f,fi)=>{ h+='<div class="field" data-fi="'+fi+'"><label for="'+m.id+'_f'+fi+'">'+f.label+'</label><input id="'+m.id+'_f'+fi+'" autocomplete="off" value="'+esc(st.vals['f'+fi]||'')+'"'+(st.done?' disabled':'')+'></div>'; });
+  h+='<div class="field"><label for="'+m.id+'_note">'+m.note.label+'</label><textarea id="'+m.id+'_note"'+(st.done?' disabled':'')+' placeholder="En az '+m.note.min+' karakter">'+esc(st.note||'')+'</textarea><span class="meta" id="'+m.id+'_cnt"></span></div>';
+  h+='<h4>İpuçları</h4><div class="hints">'+[0,1,2].map(hi=>'<button class="hint-btn" data-hi="'+hi+'"></button>').join('')+'</div><div id="'+m.id+'_hints"></div>';
+  h+='<div class="m-msg" id="'+m.id+'_msg"></div>';
+  if(!st.done) h+='<div class="row"><button class="pbtn violet" id="'+m.id+'_check">Kanıtı kontrol et</button></div>';
+  box.innerHTML=h; wireMission(m,box);
+}
+function wireMission(m,wrap){
+  const st=S.missions[m.id], note=$(m.id+'_note'), cnt=$(m.id+'_cnt');
+  const upd=()=>{ const n=note.value.trim().length; cnt.textContent=n+' / '+m.note.min+' karakter'; cnt.classList.toggle('ok',n>=m.note.min); };
+  note.oninput=()=>{ st.note=note.value; upd(); save(); }; upd();
+  m.fields.forEach((f,fi)=>{ const inp=$(m.id+'_f'+fi); inp.oninput=()=>{ st.vals['f'+fi]=inp.value; save(); }; });
+  wrap.querySelectorAll('.checks input').forEach(c=>{ c.onchange=()=>{ st.checks[c.dataset.ci]=c.checked; save(); }; });
+  const hbox=$(m.id+'_hints');
+  const showHints=()=>{
+    hbox.innerHTML='';
+    st.hints.forEach((seen,hi)=>{ if(seen){ const d=document.createElement('div'); d.className='hint-text'; d.innerHTML='<b>'+(hi+1)+'. ipucu</b>'+decode(m.h[hi]); hbox.appendChild(d);} });
+    wrap.querySelectorAll('.hint-btn').forEach(b=>{
+      const hi=+b.dataset.hi;
+      const can=st.hints[hi] || hi===0 || (hi===1&&st.hints[0]) || (hi===2&&st.fails>=3);
+      b.disabled=!can; b.classList.toggle('seen',st.hints[hi]);
+      b.innerHTML = (hi===2&&!can) ? sprite('lock',2)+'3. ipucu, '+st.fails+'/3 deneme' : (hi+1)+'. ipucu';
+    });
+  };
+  wrap.querySelectorAll('.hint-btn').forEach(b=>{ b.onclick=()=>{ const hi=+b.dataset.hi; if(hi===1&&!st.hints[0]) return; if(hi===2&&st.fails<3) return; st.hints[hi]=true; save(); showHints(); }; });
+  showHints();
+  const msg=$(m.id+'_msg');
+  if(st.done){ msg.className='m-msg show ok'; msg.textContent='Görev tamamlandı. 150 altın kazandın.'; return; }
+  $(m.id+'_check').onclick=()=>{
+    const okFields=m.fields.map((f,fi)=>{
+      const v=norm($(m.id+'_f'+fi).value), good=v!==''&&decode(f.k).map(norm).includes(v);
+      const fe=wrap.querySelector('.field[data-fi="'+fi+'"]'); fe.classList.toggle('good',good); fe.classList.toggle('bad',!good); return good;
+    });
+    const noteOk=note.value.trim().length>=m.note.min;
+    if(okFields.every(Boolean)&&noteOk){
+      st.done=true; S.coins+=150; st.doneAt=new Date().toISOString();
+      if(missionsDone()===M.length&&!S.finishedAt) S.finishedAt=new Date().toISOString();
+      const next=M.find(x=>missionUnlocked(x)&&!S.missions[x.id].done); if(next) S.sel=next.id;
+      save(); hud(); renderTower(); toast('Görev tamamlandı: '+m.title+'. 150 altın kazandın.'); return;
+    }
+    if(!okFields.every(Boolean)){
+      st.fails++; save();
+      const wrongN=okFields.filter(x=>!x).length;
+      msg.className='m-msg show no';
+      msg.textContent=(wrongN===1?'Kırmızı çerçeveli cevap projenle tutmuyor.':'Kırmızı çerçeveli cevaplar projenle tutmuyor.')+' Projene tekrar bak ve yeniden dene.'+(st.fails>=3?' Üçüncü ipucu açıldı.':'');
+      showHints();
+    } else { msg.className='m-msg show no'; msg.textContent='Cevapların doğru. Şimdi notunu biraz daha aç: en az '+m.note.min+' karakter.'; }
+  };
+}
+
+/* ---------- result ---------- */
+function renderResult(){
+  showView('result');
+  const c=totalCorrect(), md=missionsDone();
+  $('finalCoins').textContent=S.coins;
+  $('finalSub').textContent='12 sorudan '+c+' doğru, en uzun serin '+S.best+'. Kuledeki 3 görevden '+md+' tanesi tamam.';
+  const em=REGIONS.map((r,j)=>({i:r.icon,b:r.badge,s:regionCorrect(j)+'/4 doğru',on:regionCorrect(j)>=3}));
+  em.push({i:'wizard',b:'Büyücünün mührü',s:md+'/3 görev',on:md===M.length});
+  $('emblems').innerHTML=em.map(x=>'<div class="emblem slab'+(x.on?'':' off')+'">'+sprite(x.i,4)+'<b>'+x.b+'</b><small>'+x.s+'</small></div>').join('');
+  $('strip').innerHTML=Q.map((_,j)=>{const a=S.answers[j]; return '<i class="'+(a&&a.ok?'ok':'no')+'" title="Soru '+(j+1)+'">'+(j+1)+'</i>';}).join('');
+  let m;
+  if(c>=11) m='Mesajları, sira değişkenini ve kendi blokları kafanda çalıştırabiliyorsun.';
+  else if(c>=8) m='Kırmızı kutulardaki soruların scriptlerini projende bul, bayrağa bas ve olanı kendi gözünle izle.';
+  else m='Kırmızı kutulardaki soruların scriptlerini projende bul. Sahnede değişkenin kutucuğunu açıp ne olduğunu adım adım izle; en güçlü dedektif yöntemi bu.';
+  m+= md<M.length ? ' Kulede '+(M.length-md)+' görev seni bekliyor.' : ' Üç görevi de kanıtıyla tamamladın; projen bir sonraki derse hazır.';
+  $('finalMsg').textContent=m;
+}
+
+/* ---------- report ---------- */
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),2600); }
+function report(){
+  const c=totalCorrect();
+  const L=['GİZEMLİ ORMAN · Büyücünün Sınavı · İlhan','Altın: '+S.coins+' · Tekrar: '+c+'/'+N+' · En uzun seri: '+S.best,
+    'Bölgeler: '+REGIONS.map((r,j)=>r.name+' '+regionCorrect(j)+'/'+regionQs(j).length+(regionAnswered(j)<regionQs(j).length?' (yarım)':'')).join(' · '),
+    'Sıfırlama sayısı: '+resets(),'','SORULAR'];
+  Q.forEach((q,j)=>{ const a=S.answers[j]; if(!a){ L.push('· Soru '+(j+1)+' · cevaplanmadı'); return; } const k=decode(q.k);
+    L.push((a.ok?'✔ ':'✗ ')+'Soru '+(j+1)+' · seçimi: '+'ABCD'[a.pick]+(a.ok?'':' · doğru: '+'ABCD'[k.c])); });
+  L.push('','GÖREVLER (ödev)');
+  M.forEach(m=>{ const st=S.missions[m.id]; const hints=st.hints.map((h,i)=>h?(i+1):null).filter(Boolean);
+    L.push((st.done?'[✓] ':'[ ] ')+m.title+' · yanlış deneme: '+st.fails+' · ipucu: '+(hints.length?hints.join(','):'yok'));
+    m.fields.forEach((f,fi)=>L.push('   '+f.short+': '+((st.vals['f'+fi]||'').trim()||'-')));
+    if(m.checklist) L.push('   Liste: '+Object.values(st.checks).filter(Boolean).length+'/'+m.checklist.length+' işaretli');
+    L.push('   Not: '+((st.note||'').trim()||'-')); });
+  if(S.startedAt){ const end=S.finishedAt||S.quizDoneAt; if(end){ L.push('','Süre: '+Math.round((new Date(end)-new Date(S.startedAt))/60000)+' dk'); } }
+  L.push('Tarih: '+new Date().toLocaleString('tr-TR'));
+  const txt=L.join('\n'), done=()=>toast('Rapor kopyalandı. WhatsApp\'tan öğretmenine gönder.');
+  if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(txt).then(done,()=>fallback(txt,done)); } else fallback(txt,done);
+}
+function fallback(txt,done){ const t=document.createElement('textarea'); t.value=txt; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); done(); }catch(e){ alert(txt); } t.remove(); }
+
+/* ---------- wiring ---------- */
+$('nextBtn').onclick=nextQ;
+['toMapBtn','towerMapBtn','resMapBtn'].forEach(id=>$(id).onclick=()=>{ save(); showView('map'); renderMap(); });
+$('resultBtn').onclick=()=>{ save(); renderResult(); };
+['reportBtn','reportMapBtn','reportTowerBtn'].forEach(id=>$(id).onclick=report);
+$('resetBtn').onclick=()=>{ if(!confirm('Tüm cevaplar, altınlar ve görev kanıtların silinecek. Emin misin?')) return; try{ localStorage.removeItem(KEY); localStorage.setItem(RKEY,String(resets()+1)); }catch(e){} location.reload(); };
+(function scene(){
+  const stars=[[40,30],[90,62],[150,22],[210,48],[260,18],[330,40],[380,70],[440,26],[500,54],[560,20],[600,74],[700,40],[730,84],[120,96],[300,98],[470,90]];
+  document.getElementById('stars').innerHTML=stars.map(([x,y],i)=>'<rect x="'+x+'" y="'+y+'" width="'+(i%4?2:4)+'" height="'+(i%4?2:4)+'" opacity="'+(i%3?.55:.9)+'"/>').join('');
+  const mg=SP.moon, s=5; let r='';
+  mg.forEach((row,y)=>[...row].forEach((ch,x)=>{ if(PAL[ch]) r+='<rect x="'+(430+x*s)+'" y="'+(24+y*s)+'" width="'+s+'" height="'+s+'" fill="'+(ch==='e'?'#b9c3e6':'#eef1fb')+'"/>'; }));
+  document.getElementById('moon').innerHTML=r;
+})();
+paintSprites();
+load(); hud();
+if(S.view==='quiz'&&regionUnlocked(S.region)&&Q[S.qi]){ showView('quiz'); renderQ(); }
+else if(S.view==='tower'&&regionUnlocked(REGIONS.length)){ showView('tower'); renderTower(); }
+else if(S.view==='result'&&quizDone()){ renderResult(); }
+else { showView('map'); renderMap(); }
+</script>
+</body>
+</html>
