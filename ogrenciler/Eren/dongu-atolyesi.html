@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Döngü Atölyesi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0b16; --panel:#161325; --panel2:#1d1930; --line:#2c2645;
+  --text:#ece9f6; --muted:#9a93b5; --accent:#a78bfa; --gold:#f5c451;
+  --ok:#34d399; --bad:#f87171; --tag:#fbbf24;
+  --o1:#7c5cf0; --o2:#e0548f; --o3:#2aa6a0; --o4:#e08a2c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',system-ui,sans-serif;min-height:100vh;
+  background-image:radial-gradient(circle at 15% 0%,#2a1f55 0,transparent 45%),radial-gradient(circle at 100% 100%,#1b2f3a 0,transparent 40%)}
+.wrap{max-width:860px;margin:0 auto;padding:28px 16px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--o3),var(--o1));display:grid;place-items:center;font-size:20px}
+.brand b{display:block;font-size:17px}
+.brand small{color:var(--muted);font-size:12.5px}
+.hud{display:flex;gap:8px;align-items:center}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center}
+.chip.gold{color:var(--gold)}
+.saved{font-size:12px;color:var(--ok);opacity:0;transition:opacity .4s}
+.saved.on{opacity:1}
+
+.map{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:22px}
+@media(max-width:640px){.map{grid-template-columns:repeat(3,1fr)}}
+.node{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center;cursor:pointer;color:var(--text);font:inherit;transition:transform .15s,border-color .2s}
+.node:hover:not(:disabled){transform:translateY(-2px)}
+.node .ic{font-size:22px;display:block;margin-bottom:4px}
+.node .nm{font-size:12px;font-weight:600;line-height:1.25;display:block}
+.node .st{font-size:11px;color:var(--muted);margin-top:3px;display:block;font-family:'JetBrains Mono',monospace}
+.node.cur{border-color:var(--accent);box-shadow:0 0 0 2px rgba(167,139,250,.25)}
+.node.done{border-color:rgba(52,211,153,.5)}
+.node.done .st{color:var(--ok)}
+.node:disabled{opacity:.38;cursor:not-allowed}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:26px;margin-bottom:18px}
+@media(max-width:560px){.card{padding:18px}}
+.kicker{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:1.5px;color:var(--accent);text-transform:uppercase;margin-bottom:10px}
+h1{font-size:28px;line-height:1.15;margin-bottom:10px}
+h2{font-size:20px;line-height:1.35;font-weight:600;margin-bottom:14px}
+h3{font-size:17px;margin-bottom:8px}
+p,li{line-height:1.6}
+p.lead{color:#cfc9e4;margin-bottom:16px}
+code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:#0b0914;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+pre{font-family:'JetBrains Mono',monospace;font-size:14px;line-height:1.65;background:#0b0914;border:1px solid var(--line);border-radius:14px;padding:14px 16px;overflow-x:auto;margin-bottom:18px;white-space:pre}
+.kw{color:#c792ea}.st{color:#c3e88d}.nu{color:#f78c6c}.cm{color:#6b6488;font-style:italic}.fn{color:#82aaff}.bi{color:#ffcb6b}.tg{color:var(--tag);font-weight:700}
+
+/* anatomy */
+.anat{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:6px 0 20px}
+.anat div{border-radius:12px;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;text-align:center;min-width:72px}
+.anat small{display:block;font-family:'Space Grotesk',sans-serif;font-size:11.5px;font-weight:500;margin-top:4px;opacity:.85}
+.a-kw{background:rgba(199,146,234,.12);border:1px solid rgba(199,146,234,.4);color:#d9b4f5}
+.a-tg{background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.5);color:var(--tag)}
+.a-ls{background:rgba(130,170,255,.12);border:1px solid rgba(130,170,255,.4);color:#a9c2ff}
+
+/* machine */
+.machine{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.machine>div{min-width:0}
+@media(max-width:700px){.machine{grid-template-columns:1fr}}
+.codebox{background:#0b0914;border:1px solid var(--line);border-radius:14px;padding:10px 0;font-family:'JetBrains Mono',monospace;font-size:13.5px;overflow-x:auto}
+.codebox .ln{padding:4px 14px;white-space:pre;border-left:3px solid transparent;transition:background .25s}
+.codebox .ln.hl{background:rgba(167,139,250,.16);border-left-color:var(--accent)}
+.shelf{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:44px 12px 14px;display:flex;gap:10px;justify-content:space-around}
+.book{flex:1;min-width:0;background:linear-gradient(180deg,#2b2350,#211b3e);border:1px solid #3a3266;border-radius:10px;padding:14px 6px;text-align:center;font-size:12.5px;font-weight:600;position:relative;transition:transform .3s,border-color .3s}
+.book .em{font-size:24px;display:block;margin-bottom:6px}
+.book.on{transform:translateY(-6px);border-color:var(--tag);box-shadow:0 6px 18px rgba(251,191,36,.15)}
+.tag{position:absolute;top:8px;left:0;background:var(--tag);color:#2a1d00;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;padding:4px 10px;border-radius:8px;transition:left .45s cubic-bezier(.5,1.4,.6,1),opacity .3s;white-space:nowrap;transform:translateX(-50%)}
+.tag::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--tag);border-bottom:0}
+.tag.off{opacity:0}
+.mem{display:flex;gap:8px;align-items:center;margin-top:12px;font-family:'JetBrains Mono',monospace;font-size:13.5px;flex-wrap:wrap}
+.mem .lbl{color:var(--muted);font-family:'Space Grotesk',sans-serif;font-size:12.5px}
+.mem .val{background:#0b0914;border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.term{background:#07060d;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-size:13.5px;min-height:112px;margin-top:12px;white-space:pre-wrap}
+.term .p{color:var(--muted)}
+.caption{background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.3);border-radius:12px;padding:12px 14px;margin:14px 0;min-height:52px;line-height:1.55}
+.ctrls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.names{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.names span{color:var(--muted);font-size:13px}
+.nchip{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 12px;font:600 13px 'JetBrains Mono',monospace;cursor:pointer}
+.nchip.on{background:var(--tag);color:#2a1d00;border-color:var(--tag)}
+.need{color:var(--muted);font-size:13.5px;margin-top:10px}
+.need b{color:var(--text)}
+.need .y{color:var(--ok)}
+
+/* buttons */
+.btn{border:none;border-radius:12px;padding:12px 20px;font:700 15px 'Space Grotesk',sans-serif;cursor:pointer;background:var(--accent);color:#120d24}
+.btn.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.btn:hover:not(:disabled){filter:brightness(1.08)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.actions{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+
+/* mc */
+.mchead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--line);display:block}
+.dots i.ok{background:var(--ok)}.dots i.no{background:var(--bad)}.dots i.cur{outline:2px solid var(--accent);outline-offset:2px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.opts{grid-template-columns:1fr}}
+.opt{border:none;border-radius:16px;padding:16px;text-align:left;color:#fff;font:600 15.5px 'Space Grotesk',sans-serif;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:64px;transition:transform .12s,filter .2s,opacity .2s;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.opt:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.08)}
+.opt:disabled{cursor:default}
+.opt .l{width:30px;height:30px;flex:none;border-radius:8px;background:rgba(0,0,0,.25);display:grid;place-items:center;font-family:'JetBrains Mono',monospace;font-size:14px}
+.opt code{background:rgba(0,0,0,.25);border-color:rgba(255,255,255,.15);color:#fff}
+.opt:nth-child(1){background:var(--o1)}.opt:nth-child(2){background:var(--o2)}.opt:nth-child(3){background:var(--o3)}.opt:nth-child(4){background:var(--o4)}
+.opt.dim{opacity:.3}
+.opt.right{outline:3px solid var(--ok);outline-offset:3px;opacity:1}
+.opt.wrong{outline:3px solid var(--bad);outline-offset:3px;opacity:1}
+.fb{margin-top:16px;border-radius:14px;padding:14px 16px;line-height:1.6;display:none}
+.fb.show{display:block;animation:pop .3s}
+.fb.ok{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.4)}
+.fb.no{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.35)}
+.fb b{display:block;font-size:16px;margin-bottom:3px}
+.fb .pts{float:right;font-family:'JetBrains Mono',monospace;color:var(--gold);font-weight:700}
+@keyframes pop{from{transform:scale(.97);opacity:0}to{transform:none;opacity:1}}
+
+/* tasks */
+.task{border:1px solid var(--line);background:var(--panel2);border-radius:18px;padding:20px;margin-bottom:16px}
+.task.done{border-color:rgba(52,211,153,.45)}
+.thead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:8px}
+.badge{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
+.badge.ok{color:var(--ok);border-color:rgba(52,211,153,.45)}
+.task ol{margin:10px 0 14px 20px;color:#d6d1ea}
+.task ol li{margin-bottom:4px}
+label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 6px;font-weight:600}
+textarea{width:100%;min-height:110px;background:#0b0914;border:1px solid var(--line);border-radius:12px;color:var(--text);font:13.5px/1.55 'JetBrains Mono',monospace;padding:12px;resize:vertical}
+textarea.out{min-height:80px}
+textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+textarea:disabled{opacity:.75}
+.hints{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hint{display:none;margin-top:10px;background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.3);border-radius:12px;padding:10px 14px;line-height:1.55;font-size:14.5px}
+.hint.show{display:block}
+.msg{margin-top:12px;border-radius:12px;padding:12px 14px;line-height:1.55;display:none}
+.msg.show{display:block}
+.msg.no{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.35)}
+.msg.ok{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.4)}
+.reveal{font-family:'JetBrains Mono',monospace;font-size:44px;font-weight:700;letter-spacing:10px;text-align:center;margin:10px 0 4px;background:linear-gradient(90deg,var(--gold),#ff9f6b);-webkit-background-clip:text;background-clip:text;color:transparent;animation:pop .6s}
+.small{font-size:13px;color:var(--muted)}
+
+/* final */
+.score{text-align:center;padding:6px 0}
+.score .big{font-size:56px;font-weight:700;line-height:1;background:linear-gradient(90deg,var(--gold),#ff9f6b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sumgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+@media(max-width:560px){.sumgrid{grid-template-columns:1fr 1fr}}
+.sumgrid div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.sumgrid b{display:block;font-size:20px}
+.sumgrid span{font-size:12.5px;color:var(--muted)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ok);color:#06281c;font-weight:700;padding:12px 20px;border-radius:12px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+footer{margin-top:22px;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12.5px;gap:10px;flex-wrap:wrap}
+footer button{background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><div class="mark">🔁</div><div><b>Döngü Atölyesi</b><small>Eren · iki haftalık görev</small></div></div>
+    <div class="hud">
+      <span class="saved" id="saved">✓ kaydedildi</span>
+      <span class="chip">🔥 <span id="streak">0</span></span>
+      <span class="chip gold">★ <span id="points">0</span></span>
+    </div>
+  </header>
+
+  <nav class="map" id="map"></nav>
+  <main id="view"></main>
+
+  <footer>
+    <span>Kodlayın · Eren'in Atölyesi</span>
+    <button id="resetBtn">İlerlemeyi sıfırla</button>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DATA = {"sets": {"makine": [{"id": "m1", "t": "Etiketin adını <code>pizza</code> yapınca çıktı ne olur?", "code": null, "o": ["Her satırda <code>pizza</code> yazar", "Aynı kalır: üç kitap ve Bitti!", "Hata verir", "Sadece ilk kitap yazılır"], "k": "eyJjIjogMSwgImUiOiAiRXRpa2V0aW4gYWTEsSBzZW5pbiBzZcOnaW1pbi4gUHl0aG9uIGFkxLEgdW11cnNhbWF6OyBoZXIgdHVyZGEgZXRpa2V0aSBzxLFyYWRha2kgZWxlbWFuYSB5YXDEscWfdMSxcsSxci4gS2l0YXBsYXIgYXluxLEgb2xkdcSfdSBpw6dpbiDDp8Sxa3TEsSBkYSBheW7EsS4iLCAicyI6ICJtMSJ9"}], "isim": [{"id": "n1", "t": "<code>oyuncular</code> listesini gezerken döngü değişkenine en iyi ad hangisi?", "code": "for ____ in oyuncular:", "o": ["oyuncular", "liste", "oyuncu", "for"], "k": "eyJjIjogMiwgImUiOiAiTGlzdGUgw6dvxJ91bCwgZMO2bmfDvCBkZcSfacWfa2VuaSB0ZWtpbC4gSGVyIHR1cmRhIGVsaW5kZSA8Yj50ZWsgYmlyPC9iPiBveXVuY3UgdmFyOyBhZMSxIGRhIGJ1bnUgc8O2eWxlc2luLiIsICJzIjogIm4xIn0="}, {"id": "n2", "t": "Boşluğa ne gelmeli ki kod çalışsın?", "code": "for ____ in meyveler:\n    print(meyve)", "o": ["meyve", "meyveler", "x", "print"], "k": "eyJjIjogMCwgImUiOiAiR8O2dmRlZGUgPGNvZGU+bWV5dmU8L2NvZGU+IGt1bGxhbsSxbMSxeW9yc2EgZMO2bmfDvGRlIGRlIG8gYWQgdmVyaWxtZWxpLiBCYcWfa2EgYmlyIGFkIHZlcmlyc2VuIFB5dGhvbiA8Y29kZT5tZXl2ZTwvY29kZT4neWkgdGFuxLFtYXogdmUgaGF0YSB2ZXJpci4iLCAicyI6ICJuMiJ9"}, {"id": "n3", "t": "Boşluğa ne gelmeli?", "code": "for uye in takim:\n    print(____.isim)", "o": ["takim", "Karakter", "self", "uye"], "k": "eyJjIjogMywgImUiOiAiPGNvZGU+dGFraW08L2NvZGU+IGLDvHTDvG4gbGlzdGU7IGxpc3RlbmluIDxjb2RlPi5pc2ltPC9jb2RlPiBrdXR1c3UgeW9rLiDEsHNpbSwgaGVyIHR1cmRha2kgdGVrIGthcmFrdGVyZGUsIHlhbmkgPGNvZGU+dXllPC9jb2RlPidkZS4iLCAicyI6ICJuMyJ9"}, {"id": "n4", "t": "Bu iki kodun farkı ne?", "code": "for x in kitaplar:\n    print(x)\n\nfor kitap in kitaplar:\n    print(kitap)", "o": ["Birincisi hata verir", "Çıktı aynı; ikincisi daha kolay okunur", "İkincisi sadece ilk kitabı yazar", "x sadece sayılar için kullanılabilir"], "k": "eyJjIjogMSwgImUiOiAixLBraXNpIGRlIGF5bsSxIGnFn2kgeWFwYXIuIEFtYSA8Y29kZT5raXRhcDwvY29kZT4gb2t1eWFuYSAnZWxpbWRlIGJpciBraXRhcCB2YXInIGRlcjsgPGNvZGU+eDwvY29kZT4gaGnDp2JpciDFn2V5IHPDtnlsZW1lei4gxLB5aSBpc2ltLCBrb2R1IG9rdXlhbiBoZXJrZXNlIHlhcmTEsW0gZWRlci4iLCAicyI6ICJuNCJ9"}, {"id": "n5", "t": "Bu satırda hangisi Python'un kuralı, hangisi senin seçimin?", "code": "for kitap in kitaplar:", "o": ["Hepsi Python'un kuralı, değiştirilemez", "<code>kitap</code> ve <code>kitaplar</code> kural; <code>for</code> senin seçimin", "<code>for</code> ve <code>in</code> kural; <code>kitap</code> senin seçtiğin etiket; <code>kitaplar</code> önceden yaratılmış liste", "<code>kitaplar</code> etiket, <code>kitap</code> liste"], "k": "eyJjIjogMiwgImUiOiAiPGNvZGU+Zm9yPC9jb2RlPiwgPGNvZGU+aW48L2NvZGU+IHZlIHNvbmRha2kgPGNvZGU+OjwvY29kZT4gc2FiaXQuIDxjb2RlPmtpdGFwPC9jb2RlPiBoZXIgdHVyZGEgeWFwxLHFn2FuIGV0aWtldCwgYWTEsW7EsSBzZW4ga295YXJzxLFuLiA8Y29kZT5pbjwvY29kZT4nZGVuIHNvbnJhIGdlemlsZWNlayBsaXN0ZSBnZWxpci4iLCAicyI6ICJuNSJ9"}], "tahmin": [{"id": "p1", "t": "Bu kod ne yazdırır?", "code": "kitaplar = [\"Uzay Atlası\", \"Ejderha Rehberi\", \"Robot Günlüğü\"]\nfor kitap in kitaplar:\n    print(\"Okudum!\")", "o": ["Okudum! (1 kez)", "Üç kitabın adı", "Hata verir", "Okudum! (3 kez, alt alta)"], "k": "eyJjIjogMywgImUiOiAiRMO2bmfDvCBsaXN0ZWRla2kgaGVyIGVsZW1hbiBpw6dpbiBiaXIgdHVyIGTDtm5lcjogMyBraXRhcCwgMyB0dXIuIEfDtnZkZWRlIDxjb2RlPmtpdGFwPC9jb2RlPiBrdWxsYW7EsWxtYXNhIGJpbGUgdHVyIHNhecSxc8SxIGRlxJ9pxZ9tZXouIiwgInMiOiAicDEifQ=="}, {"id": "p2", "t": "Bu kod ne yazdırır?", "code": "kitaplar = [\"Uzay Atlası\", \"Ejderha Rehberi\", \"Robot Günlüğü\"]\nfor kitap in kitaplar:\n    print(kitaplar)", "o": ["Listenin tamamı 3 kez", "Her kitap bir kez, alt alta", "Listenin tamamı 1 kez", "Hata verir"], "k": "eyJjIjogMCwgImUiOiAiR8O2dmRlZGUgPGNvZGU+a2l0YXBsYXI8L2NvZGU+ICjDp2/En3VsKSB5YXrEsXlvcjogbyBoZXIgemFtYW4gYsO8dMO8biBsaXN0ZS4gSGVyIHR1cmRhIHRlayBraXRhYmEgdWxhxZ9tYWsgacOnaW4gZXRpa2V0aSwgeWFuaSA8Y29kZT5raXRhcDwvY29kZT4nxLEga3VsbGFubWFsxLFzxLFuLiIsICJzIjogInAyIn0="}, {"id": "p3", "t": "Son satır ne yazdırır?", "code": "kitaplar = [\"Uzay Atlası\", \"Ejderha Rehberi\", \"Robot Günlüğü\"]\nfor kitap in kitaplar:\n    print(\"Sıradaki...\")\nprint(kitap)", "o": ["Uzay Atlası", "Robot Günlüğü", "Listenin tamamı", "Hata verir"], "k": "eyJjIjogMSwgImUiOiAiRMO2bmfDvCBiaXRpbmNlIGV0aWtldCBzb24geWFwxLHFn3TEsXLEsWxkxLHEn8SxIHllcmRlIGthbMSxcjogc29uIGtpdGFwLiBEw7ZuZ8O8IG1ha2luZXNpbmluIDguIGFkxLFtxLFuxLEgaGF0xLFybGEuIiwgInMiOiAicDMifQ=="}, {"id": "p4", "t": "Bu kod ne yazdırır?", "code": "for harf in \"KOD\":\n    print(harf)", "o": ["KOD", "3", "K, O, D (alt alta)", "Hata verir"], "k": "eyJjIjogMiwgImUiOiAiU8O8cnByaXo6IGJpciBtZXRpbiBkZSBnZXppbGViaWxpciEgUHl0aG9uIG1ldG5pIGhhcmYgaGFyZiBkb2xhxZ/EsXI7IGhlciB0dXJkYSA8Y29kZT5oYXJmPC9jb2RlPiBldGlrZXRpIHPEsXJhZGFraSBoYXJmZSB5YXDEscWfxLFyLiIsICJzIjogInA0In0="}, {"id": "p5", "t": "Bu kod ne yazdırır?", "code": "kitaplar = [\"Uzay Atlası\", \"Ejderha Rehberi\", \"Robot Günlüğü\"]\nsayi = 0\nfor kitap in kitaplar:\n    sayi += 1\nprint(sayi)", "o": ["3", "0", "1", "Uzay Atlası"], "k": "eyJjIjogMCwgImUiOiAiPGNvZGU+c2F5aTwvY29kZT4gZMO2bmfDvGRlbiDDtm5jZSAwLiBIZXIgdHVyZGEgMSBhcnRhciwgMyB0dXIgZMO2bmVyOiAzLiBCdSBiaXIgc2F5YcOnOyB0YWvEsW0gZ8O2cmV2bGVyaW5kZSBpxZ9pbmUgeWFyYXlhY2FrLiIsICJzIjogInA1In0="}, {"id": "p6", "t": "Bu kod ne yazdırır?", "code": "bos = []\nfor kitap in bos:\n    print(\"Merhaba\")\nprint(\"Bitti\")", "o": ["Merhaba ve Bitti", "Hiçbir şey", "Hata verir", "Sadece Bitti"], "k": "eyJjIjogMywgImUiOiAiQm/FnyBsaXN0ZWRlIGV0aWtldGkgeWFwxLHFn3TEsXJhY2FrIGVsZW1hbiB5b2s7IGTDtm5nw7wgYmlyIGtleiBiaWxlIGTDtm5tZXouIETDtm5nw7xuw7xuIGTEscWfxLFuZGFraSA8Y29kZT5wcmludDwvY29kZT4geWluZSDDp2FsxLHFn8Sxci4iLCAicyI6ICJwNiJ9"}], "quiz": [{"t": "Bu kod ne yazdırır?", "code": "ok = Karakter(\"Ok\", 12, 60)\nkalkan = Karakter(\"Kalkan\", 8, 120)\ntakim = [ok, kalkan]\n\nfor uye in takim:\n    print(uye.isim)", "o": ["<code>takim</code>", "Ok ve Kalkan, alt alta", "Sadece Kalkan", "Hata verir"], "k": "eyJjIjogMSwgImUiOiAiRMO2bmfDvCBsaXN0ZXlpIHPEsXJheWxhIGdlemVyOiBpbGsgdHVyZGEgPGNvZGU+dXllPC9jb2RlPiBvaywgaWtpbmNpIHR1cmRhIGthbGthbi4gSGVyIHR1cmRhIG8gw7x5ZW5pbiBpc21pIHlhesSxbMSxci4iLCAicyI6ICJ0YWtpbS1ydWh1In0=", "id": "q1"}, {"t": "Bu kod ne yazdırır?", "code": "ok = Karakter(\"Ok\", 12, 60)\nkalkan = Karakter(\"Kalkan\", 8, 120)\ntakim = [ok, kalkan]\n\ntakim[0].can -= 10\nprint(ok.can)", "o": ["60", "10", "50", "Hata verir"], "k": "eyJjIjogMiwgImUiOiAiTGlzdGVkZWtpIGlsayBlbGVtYW4gPGNvZGU+b2s8L2NvZGU+IG5lc25lc2luaW4ga2VuZGlzaSwga29weWFzxLEgZGXEn2lsLiA8Y29kZT50YWtpbVswXTwvY29kZT4gw7x6ZXJpbmRlbiB5YXDEsWxhbiBkZcSfacWfaWtsaWsgPGNvZGU+b2s8L2NvZGU+J3UgZGXEn2nFn3RpcmlyLiIsICJzIjogInRha2ltLXJ1aHUifQ==", "id": "q2"}, {"t": "Bu kod ne yazdırır?", "code": "ok = Karakter(\"Ok\", 12, 60)\nkalkan = Karakter(\"Kalkan\", 8, 120)\ntakim = [ok, kalkan]\n\ntoplam = 0\nfor uye in takim:\n    toplam += uye.guc\nprint(toplam)", "o": ["20", "12", "8", "180"], "k": "eyJjIjogMCwgImUiOiAiPGNvZGU+dG9wbGFtPC9jb2RlPiBkw7ZuZ8O8ZGVuIMO2bmNlIDAnZGFuIGJhxZ9sxLF5b3I7IGhlciB0dXJkYSBiaXIgw7x5ZW5pbiBnw7xjw7wgZWtsZW5peW9yOiAxMiArIDggPSAyMC4iLCAicyI6ICJ0YWtpbS1ydWh1In0=", "id": "q3"}, {"t": "Bu fonksiyon ne döndürür?", "code": "def toplam_guc(takim):\n    toplam = 0\n    for uye in takim:\n        toplam += uye.guc\n        return toplam\n\nok = Karakter(\"Ok\", 12, 60)\nkalkan = Karakter(\"Kalkan\", 8, 120)\nprint(toplam_guc([ok, kalkan]))", "o": ["20", "8", "0", "12"], "k": "eyJjIjogMywgImUiOiAiPGNvZGU+cmV0dXJuPC9jb2RlPiBkw7ZuZ8O8bsO8biBpw6dpbmRlLiDEsGxrIHR1cmRhIDEyIGVrbGVuaXIgdmUgPGNvZGU+cmV0dXJuPC9jb2RlPiBmb25rc2l5b251IGhlbWVuIGJpdGlyaXI7IGthbGthbidhIGhpw6cgc8SxcmEgZ2VsbWV6LiIsICJzIjogInRha2ltLXJ1aHUifQ==", "id": "q4"}, {"t": "Bu kod ne yazdırır?", "code": "ok = Karakter(\"Ok\", 12, 60)\nkalkan = Karakter(\"Kalkan\", 8, 120)\ntakim = [ok, kalkan]\n\nfor uye in takim:\n    toplam = 0\n    toplam += uye.guc\nprint(toplam)", "o": ["20", "8", "12", "0"], "k": "eyJjIjogMSwgImUiOiAiPGNvZGU+dG9wbGFtID0gMDwvY29kZT4gZMO2bmfDvG7DvG4gacOnaW5kZSwgaGVyIHR1cmRhIHPEsWbEsXJsYW7EsXlvci4gU29uIHR1cmRhIHNhZGVjZSBrYWxrYW4nxLFuIGfDvGPDvCBrYWzEsXI6IDguIiwgInMiOiAidGFraW0tcnVodSJ9", "id": "q5"}, {"t": "Gölge takımdaki herkese saldırıyor. Ne yazdırır?", "code": "ok = Karakter(\"Ok\", 12, 60)\nkalkan = Karakter(\"Kalkan\", 8, 120)\ntakim = [ok, kalkan]\ngolge = Karakter(\"Gölge\", 24, 150)\n\nfor uye in takim:\n    golge.saldir(uye)\nprint(ok.can, kalkan.can)", "o": ["60 120", "36 96", "36 120", "150 150"], "k": "eyJjIjogMSwgImUiOiAiTm9rdGFuxLFuIMO2bsO8bmRlIDxjb2RlPmdvbGdlPC9jb2RlPiB2YXIsIHlhbmkgc2FsZMSxcmFuIEfDtmxnZSwgaGVkZWYgaGVyIHR1cmRha2kgw7x5ZS4gxLBraXNpbmluIGNhbsSxIGRhIDI0IGF6YWzEsXIuIiwgInMiOiAidGFraW0tcnVodSJ9", "id": "q6"}, {"t": "Takım Dev'e saldırıyor. Ne yazdırır?", "code": "ok = Karakter(\"Ok\", 12, 60)\nkalkan = Karakter(\"Kalkan\", 8, 120)\ntakim = [ok, kalkan]\ndev = Karakter(\"Dev\", 30, 200)\n\nfor uye in takim:\n    uye.saldir(dev)\nprint(dev.can)", "o": ["180", "188", "170", "200"], "k": "eyJjIjogMCwgImUiOiAiSGVyIMO8eWUgc8SxcmF5bGEgRGV2J2UgdnVydXI6IDIwMCDiiJIgMTIg4oiSIDggPSAxODAuIiwgInMiOiAidGFraW0tcnVodSJ9", "id": "q7"}, {"t": "Ok'un canı 0. Toplam hasar kaç?", "code": "ok = Karakter(\"Ok\", 12, 60)\nkalkan = Karakter(\"Kalkan\", 8, 120)\ntakim = [ok, kalkan]\ndev = Karakter(\"Dev\", 30, 200)\nok.can = 0\n\ntoplam = 0\nfor uye in takim:\n    toplam += uye.saldir(dev)\nprint(toplam)", "o": ["20", "Hata verir", "8", "12"], "k": "eyJjIjogMiwgImUiOiAiw5Zsw7wgT2sndW4gPGNvZGU+c2FsZGlyPC9jb2RlPifEsSBrYXDEsSBrb250cm9sw7xuZGUgPGNvZGU+cmV0dXJuIDA8L2NvZGU+IGlsZSBiaXRlci4gVG9wbGFtYSAwICsgOCBla2xlbmlyOiA4LiIsICJzIjogInRha2ltLXJ1aHUifQ==", "id": "q8"}, {"t": "Kalkan'ın canı 0. Ne yazdırır?", "code": "ok = Karakter(\"Ok\", 12, 60)\nkalkan = Karakter(\"Kalkan\", 8, 120)\ntakim = [ok, kalkan]\nkalkan.can = 0\n\nkalanlar = []\nfor uye in takim:\n    if uye.hayatta_mi():\n        kalanlar.append(uye)\nprint(len(kalanlar))", "o": ["2", "0", "None", "1"], "k": "eyJjIjogMywgImUiOiAiU2FkZWNlIGhheWF0dGEgb2xhbiBPayBsaXN0ZXllIGVrbGVuZGkuIDxjb2RlPmxlbjwvY29kZT4gbGlzdGVkZWtpIGVsZW1hbiBzYXnEsXPEsW7EsSB2ZXJpcjogMS4iLCAicyI6ICJ0YWtpbS1ydWh1In0=", "id": "q9"}, {"t": "Bu kod ne yazdırır?", "code": "ok = Karakter(\"Ok\", 12, 60)\nkalkan = Karakter(\"Kalkan\", 8, 120)\ntakim = [ok, kalkan]\n\nkalanlar = []\nfor uye in takim:\n    kalanlar.append(uye.isim)\nprint(kalanlar[0].can)", "o": ["60", "Ok", "Hata verir", "None"], "k": "eyJjIjogMiwgImUiOiAiTGlzdGV5ZSBuZXNuZSBkZcSfaWwsIHNhZGVjZSBpc2ltIG1ldG5pICg8Y29kZT5cIk9rXCI8L2NvZGU+KSBla2xlbmRpLiBCaXIgbWV0bmluIDxjb2RlPi5jYW48L2NvZGU+IGt1dHVzdSB5b2t0dXI7IFB5dGhvbiBoYXRhIHZlcmlyLiIsICJzIjogInRha2ltLXJ1aHUifQ==", "id": "q10"}, {"t": "Bu kod ne yazdırır?", "code": "ok = Karakter(\"Ok\", 12, 60)\nkalkan = Karakter(\"Kalkan\", 8, 120)\nkilic = Karakter(\"Kılıç\", 16, 80)\ntakim = [ok, kalkan, kilic]\n\nen = takim[0]\nfor uye in takim:\n    if uye.guc > en.guc:\n        en = uye\nprint(en.isim)", "o": ["Ok", "Kılıç", "Kalkan", "16"], "k": "eyJjIjogMSwgImUiOiAiw5ZuY2UgT2sgZWxkZSB0dXR1bHVyLiBLYWxrYW4gKDgpIGRhaGEgZ8O8w6dsw7wgZGXEn2lsLCBLxLFsxLHDpyAoMTYpIGRhaGEgZ8O8w6dsw7w7IDxjb2RlPmVuPC9jb2RlPiBLxLFsxLHDpyBvbHVyLiBZYXrEsWxhbiDFn2V5IGlzbWkuIiwgInMiOiAidGFraW0tcnVodSJ9", "id": "q11"}, {"t": "Bu kod ne yazdırır?", "code": "ok = Karakter(\"Ok\", 12, 60)\nkalkan = Karakter(\"Kalkan\", 8, 120)\ntakim = [ok, kalkan]\n\ntakim.append(Karakter(\"Kılıç\", 16, 80))\nprint(len(takim), takim[2].isim)", "o": ["3 Kılıç", "2 Kılıç", "3 Kalkan", "Hata verir"], "k": "eyJjIjogMCwgImUiOiAiPGNvZGU+YXBwZW5kPC9jb2RlPiB5ZW5pIGthcmFrdGVyaSBsaXN0ZW5pbiBzb251bmEgZWtsZXI6IGFydMSxayAzIMO8eWUgdmFyLiBTYXltYSAwJ2RhbiBiYcWfbGFyLCA8Y29kZT50YWtpbVsyXTwvY29kZT4gw7zDp8O8bmPDvCDDvHllLCBLxLFsxLHDpy4iLCAicyI6ICJ0YWtpbS1ydWh1In0=", "id": "q12"}]}, "tasks": {"mesaj": {"title": "Gizli mesajı çöz", "story": "Bir ajan sana beş kelimelik bir liste bıraktı. Her kelimenin <b>ilk harfi</b> gizli bir mesajın parçası. Mesajı kafandan değil, kodla çöz.", "steps": ["VS Code'da <code>mesaj.py</code> adında yeni bir dosya aç.", "Listeyi aynen yaz: <code>kelimeler = [\"Dinozor\", \"Örümcek\", \"Nar\", \"Gezegen\", \"Ünlem\"]</code>", "Bir <code>for</code> döngüsüyle her kelimenin ilk harfini alt alta yazdır.", "Kodunu ve terminaldeki çıktıyı aşağıya yapıştır."], "needs": [["for", "Kodunda <code>for</code> göremedim. Listeyi tek tek gezmen gerekiyor."], ["in kelimeler", "Döngü hangi listeyi geziyor? <code>in</code>'den sonra listenin adı gelmeli."], ["[0]", "İlk harfi nasıl alıyordun? Bir metnin ilk harfi köşeli parantezle alınır."]], "check": "letters", "hints": ["Listedeki her kelimeyi sırayla gezmen lazım. Döngü değişkenine tekil bir ad ver: liste <code>kelimeler</code> ise etiket ne olmalı?", "Bir metnin ilk harfi köşeli parantezle alınır: <code>\"Dinozor\"[0]</code> → <code>D</code>. Saymaya 0'dan başlanır.", "Kalıp: <code>for ____ in kelimeler:</code> satırı, altında 4 boşluk içeride <code>print(____[0])</code>. İki boşluğa da aynı etiket gelir."], "reveal": true, "stars": 150, "id": "mesaj", "k": "eyJ4IjogIkTDlk5Hw5wiLCAicyI6ICJtZXNhaiJ9", "optional": false}, "kendi": {"title": "Bonus · Hocana gizli mesaj", "story": "Şimdi sıra sende. Hocan için 4–6 kelimelik bir liste kur; kelimelerin ilk harfleri senin seçtiğin bir mesajı oluştursun. Hocan kodunu çalıştırıp mesajı çözecek.", "steps": ["Yeni bir liste yaz; adı sana kalmış.", "Aynı döngüyle ilk harfleri yazdır.", "Sadece kodunu yapıştır. Mesajı söyleme!"], "needs": [["for", "Mesajı çözen döngü nerede?"], ["[0]", "İlk harfleri yazdıran kısım nerede?"]], "check": "open", "minlen": 60, "hints": null, "optional": true, "stars": 200, "id": "kendi"}, "yoklama": {"title": "Yoklama", "story": "Savaştan önce kaptan yoklama alıyor. Takımdaki her karakter adını söyleyip <b>hazır!</b> demeli.", "steps": ["<code>takim.py</code>'yi aç; sınıf, üç karakter ve <code>takim</code> listesi yerinde olsun.", "Bir döngüyle her üye için ismini ve yanına <code>hazır!</code> yazdır.", "Çıktıda üç satır olmalı."], "needs": [["for", "Kodunda <code>for</code> göremedim."], ["in takim", "Döngü hangi listeyi gezmeli?"], [".isim", "Üyenin adına nasıl ulaşıyordun? Ad bir öznitelik."]], "check": "lines", "hints": ["Takımdaki her üyeye sırayla ulaş: liste <code>takim</code>, etiket <code>uye</code>.", "Üyenin adı bir öznitelik: <code>uye.</code> yazınca ne gelmeli?", "<code>print</code>'e virgülle iki şey verebilirsin: <code>print(____, \"hazır!\")</code>"], "stars": 150, "id": "yoklama", "k": "eyJ4IjogIkF0ZcWfIGhhesSxciFcbkJ1eiBoYXrEsXIhXG5Sw7x6Z2FyIGhhesSxciEiLCAicyI6ICJ5b2tsYW1hIn0=", "optional": false}, "toplam": {"title": "Takımın toplam gücü", "story": "Kaptan, takımın tek vuruşta toplam ne kadar hasar verebileceğini merak ediyor. Bunu kafandan değil, döngüyle hesapla.", "steps": ["Yoklama satırlarını sil.", "Döngüden önce bir toplam kutusu aç, döngüde her üyenin gücünü ekle.", "Döngü bitince toplamı <b>bir kez</b> yazdır."], "needs": [["for", "Kodunda <code>for</code> göremedim."], ["in takim", "Döngü hangi listeyi gezmeli?"], ["+=", "Her turda kutuya ekleme yapan satır nerede? (<code>+=</code>)"], [".guc", "Hangi özniteliği topluyoruz?"]], "check": "lastnum", "hints": ["Döngüden <b>önce</b> bir kutu aç: <code>toplam = 0</code>", "Her turda o üyenin gücünü kutuya ekle: <code>toplam += ____</code>", "<code>print(toplam)</code> döngünün içinde mi dışında mı? Sadece bir kez yazmalı, en soldan başlamalı."], "stars": 150, "id": "toplam", "k": "eyJ4IjogIjMwIiwgInMiOiAidG9wbGFtIn0=", "optional": false}, "iksir": {"title": "Gölge saldırısı ve iksir", "story": "Gölge geldi ve takımdaki herkese birer kez vurdu! Hemen ardından kaptan herkese 15'lik iksir dağıtıyor. Sonra herkesin canını kontrol et.", "steps": ["Toplam güç satırlarını sil. Gölge'yi yarat: <code>golge = Karakter(\"Gölge\", 24, 150)</code>", "Bir döngüyle Gölge takımdaki herkese bir kez saldırsın.", "Bir döngüyle herkes 15'lik iksir içsin.", "Bir döngüyle herkesin ismini ve canını yazdır."], "needs": [["for", "Kodunda <code>for</code> göremedim."], ["in takim", "Döngü hangi listeyi gezmeli?"], [".saldir(", "Gölge'nin saldırısı nerede?"], [".iyilestir(", "İksir içme kısmı nerede?"]], "check": "lines", "hints": ["Üç iş var, her biri ayrı bir döngü: saldırı, iksir, yazdırma.", "Kim kime vuruyor? Noktanın önünde saldıran durur: <code>golge.saldir(____)</code>. İksir için <code>iyilestir(miktar)</code>.", "Üç döngü de <code>for uye in takim:</code> ile başlıyor. Çıktın Gölge'nin canını değil, takımın canlarını göstermeli."], "stars": 150, "id": "iksir", "k": "eyJ4IjogIkF0ZcWfIDQxXG5CdXogODFcblLDvHpnYXIgNjEiLCAicyI6ICJpa3NpciJ9", "optional": false}, "ayakta": {"title": "Bonus · Kim ayakta kaldı?", "story": "Bu sefer iksir yok. Gölge takımdaki herkese <b>üç tur</b> saldırıyor. Savaştan sonra sadece hayatta kalanları yazdır.", "steps": ["İksir satırlarını sil; takım taze başlasın (Gölge yaratma satırı kalsın).", "Gölge herkese 3 tur saldırsın.", "Sadece hayatta olanların ismini ve canını yazdır."], "needs": [["for", "Kodunda <code>for</code> göremedim."], ["hayatta_mi", "Hayatta olanları nasıl seçiyorsun? Sınıfında bunun için bir metot var."]], "check": "lines", "hints": ["Üç tur için saldırı döngüsünü üç kez yazabilirsin; daha zarifi, onu başka bir döngünün içine koymak.", "Sadece hayatta olanları yazdırmak için hangi metot? Yazdırma satırının üstüne bir <code>if</code> gelir.", "İç içe döngü: dıştaki <code>for tur in range(3):</code>, içteki her üyeye saldırır. Yazdırma döngüsünde <code>if uye.hayatta_mi():</code>"], "optional": true, "stars": 200, "id": "ayakta", "k": "eyJ4IjogIkJ1eiAxOCIsICJzIjogImF5YWt0YSJ9"}}};
+const KEY = 'kodlayin-eren-dongu-atolyesi-v1';
+const RKEY = KEY + '-resets';
+
+const CH = [
+  {id:'makine', ic:'⚙️', nm:'Döngü Makinesi'},
+  {id:'isim',   ic:'🏷️', nm:'İsim ver'},
+  {id:'tahmin', ic:'🔮', nm:'Tahmin et'},
+  {id:'mesaj',  ic:'🕵️', nm:'Gizli mesaj'},
+  {id:'takim',  ic:'🛡️', nm:'Takım görevleri'},
+  {id:'quiz',   ic:'🏆', nm:'Final quiz'},
+];
+const CH_TASKS = {mesaj:['mesaj','kendi'], takim:['yoklama','toplam','iksir','ayakta']};
+
+let S = {cur:0, mc:{}, tasks:{}, mk:{step:0, maxStep:0, v:'kitap', renamed:false}, setPos:{}, points:0, streak:0, best:0, startedAt:null, report:false};
+
+/* ---------- utils ---------- */
+const $ = id => document.getElementById(id);
+function decode(k){ const b=atob(k); const u=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i); return JSON.parse(new TextDecoder().decode(u)); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); const el=$('saved'); el.classList.add('on'); clearTimeout(save.t); save.t=setTimeout(()=>el.classList.remove('on'),1400);}catch(e){}
+}
+function load(){ try{ const r=localStorage.getItem(KEY); if(r){ const o=JSON.parse(r); if(o&&o.mc) S=Object.assign(S,o); } }catch(e){} }
+function resets(){ try{ return parseInt(localStorage.getItem(RKEY)||'0',10)||0; }catch(e){ return 0; } }
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),2600); }
+function hud(){ $('points').textContent=S.points; $('streak').textContent=S.streak; }
+function hl(src, tagName){
+  const re=/(#[^\n]*)|("[^"\n]*")|\b(def|class|return|if|not|else|for|in|print|len|range|True|False|None)\b|\b(\d+)\b|\b([a-z_]+)(?=\()|\b([a-zçğıöşü_]+)\b/g;
+  let out='',last=0,m;
+  while((m=re.exec(src))){
+    out+=esc(src.slice(last,m.index));
+    if(m[1]) out+='<span class="cm">'+esc(m[1])+'</span>';
+    else if(m[2]) out+='<span class="st">'+esc(m[2])+'</span>';
+    else if(m[3]) out+='<span class="'+(['print','len','range'].includes(m[3])?'bi':'kw')+'">'+m[3]+'</span>';
+    else if(m[4]) out+='<span class="nu">'+m[4]+'</span>';
+    else if(m[5]) out+='<span class="fn">'+esc(m[5])+'</span>';
+    else if(m[6]) out+= (tagName && m[6]===tagName) ? '<span class="tg">'+m[6]+'</span>' : esc(m[6]);
+    last=re.lastIndex;
+  }
+  return out+esc(src.slice(last));
+}
+
+/* ---------- progress ---------- */
+function setDone(id){ const set=DATA.sets[id]; return set.every(q=>S.mc[q.id]); }
+function taskDone(id){ return !!(S.tasks[id]&&S.tasks[id].done); }
+function chDone(i){
+  const c=CH[i].id;
+  if(c==='makine') return S.mk.maxStep>=8 && S.mk.renamed && !!S.mc.m1;
+  if(c==='isim'||c==='tahmin'||c==='quiz') return setDone(c);
+  return CH_TASKS[c].filter(t=>!DATA.tasks[t].optional).every(taskDone);
+}
+function unlocked(i){ return i===0 || chDone(i-1); }
+
+function renderMap(){
+  $('map').innerHTML = CH.map((c,i)=>{
+    const d=chDone(i), u=unlocked(i);
+    let st = d ? '✓ tamam' : (u ? 'açık' : '🔒');
+    if(!d && u && (c.id==='isim'||c.id==='tahmin'||c.id==='quiz')){ const s=DATA.sets[c.id]; st=s.filter(q=>S.mc[q.id]).length+'/'+s.length; }
+    return '<button class="node'+(i===S.cur?' cur':'')+(d?' done':'')+'" data-i="'+i+'" '+(u?'':'disabled')+'><span class="ic">'+c.ic+'</span><span class="nm">'+c.nm+'</span><span class="st">'+st+'</span></button>';
+  }).join('');
+  [...$('map').children].forEach(b=>b.onclick=()=>{ S.cur=+b.dataset.i; save(); render(); window.scrollTo({top:0,behavior:'smooth'}); });
+}
+function nextBtn(i){
+  if(i>=CH.length-1) return '';
+  const ok=chDone(i);
+  return '<div class="actions"><span class="small">'+(ok?'Bu bölüm tamam!':'Bölümü bitirince sıradaki açılır.')+'</span><button class="btn" id="goNext" '+(ok?'':'disabled')+'>Sıradaki: '+CH[i+1].nm+' →</button></div>';
+}
+function wireNext(i){ const b=$('goNext'); if(b) b.onclick=()=>{ S.cur=i+1; save(); render(); window.scrollTo({top:0,behavior:'smooth'}); }; }
+
+/* ---------- scoring ---------- */
+function award(ok, base){
+  let g=0;
+  if(ok){ S.streak++; g=base+(S.streak>1?50:0); S.points+=g; S.best=Math.max(S.best,S.streak); }
+  else S.streak=0;
+  hud(); return g;
+}
+
+/* ---------- chapter: makine ---------- */
+const BOOKS=['Uzay Atlası','Ejderha Rehberi','Robot Günlüğü'];
+const EMO=['🪐','🐉','🤖'];
+function mkLines(v){ return ['kitaplar = ["Uzay Atlası", "Ejderha Rehberi", "Robot Günlüğü"]','for '+v+' in kitaplar:','    print('+v+')','print("Bitti!")']; }
+function mkState(step){
+  // returns {line, tagAt, out[], cap}
+  const st={line:0,tagAt:-1,out:[],cap:''};
+  if(step===0){ st.cap='Önce <code>kitaplar</code> listesi yaratılıyor: rafta 3 kitap var. Henüz döngü başlamadı. <b>Adım ▶</b> ile ilerle.'; return st; }
+  if(step<=6){
+    const turn=Math.floor((step-1)/2), isPrint=(step-1)%2===1;
+    st.tagAt=turn; for(let i=0;i<turn;i++) st.out.push(BOOKS[i]);
+    if(!isPrint){ st.line=1; st.cap=['<b>Tur 1:</b> Python listenin ilk kitabını alıyor ve üstüne <code>{v}</code> etiketini yapıştırıyor.','<b>Tur 2:</b> Etiket sökülüp sıradaki kitaba yapıştırılıyor. Yeni bir değişken yok; <b>aynı etiket</b>, yeni kitap.','<b>Tur 3:</b> Etiket son kitaba yapışıyor.'][turn]; }
+    else { st.line=2; st.out.push(BOOKS[turn]); st.cap='<code>print({v})</code>: etiket hangi kitaptaysa o yazılıyor. Bu turda <code>{v}</code> = <code>"'+BOOKS[turn]+'"</code>'; }
+    return st;
+  }
+  st.tagAt=2; st.out=BOOKS.slice();
+  if(step===7){ st.line=1; st.cap='Python sıradaki kitaba bakıyor: <b>kalmadı</b>. Döngü bitti. Etiket son yapıştığı kitapta kalıyor.'; return st; }
+  st.line=3; st.out.push('Bitti!'); st.cap='Döngünün dışındaki satır (en soldan başlayan) sadece <b>bir kez</b> çalışır. Makine tamam! 🎉'; return st;
+}
+function renderMakine(i){
+  const v=S.mk.v;
+  $('view').innerHTML = `
+  <section class="card">
+    <div class="kicker">Bölüm 1 · Döngü Makinesi</div>
+    <h1>for döngüsü bir etiket makinesidir</h1>
+    <p class="lead">Bir listeyi gezerken Python her turda listenin sıradaki elemanını alır ve üstüne bir <b>etiket</b> yapıştırır. Etiketin adını sen seçersin. Gövdede o etiketi kullandığında, o turdaki elemana ulaşırsın.</p>
+    <div class="anat">
+      <div class="a-kw">for<small>kural</small></div>
+      <div class="a-tg" id="anatTag">${v}<small>senin etiketin</small></div>
+      <div class="a-kw">in<small>kural</small></div>
+      <div class="a-ls">kitaplar<small>gezilecek liste</small></div>
+      <div class="a-kw">:<small>kural</small></div>
+    </div>
+    <div class="machine">
+      <div>
+        <div class="codebox" id="mkCode"></div>
+        <div class="mem"><span class="lbl">Bellekte:</span><span class="val" id="mkMem"></span></div>
+        <div class="term" id="mkTerm"></div>
+      </div>
+      <div>
+        <div class="shelf" id="shelf">
+          <div class="tag" id="tag"></div>
+          ${BOOKS.map((b,j)=>'<div class="book" id="bk'+j+'"><span class="em">'+EMO[j]+'</span>'+b+'</div>').join('')}
+        </div>
+        <div class="caption" id="cap"></div>
+        <div class="ctrls">
+          <button class="btn sec" id="mkReset">↺ Baştan</button>
+          <button class="btn" id="mkStep">Adım ▶</button>
+        </div>
+        <div class="names" style="margin-top:14px"><span>Etiketin adı:</span>
+          ${['kitap','x','pizza'].map(n=>'<button class="nchip'+(n===v?' on':'')+'" data-n="'+n+'">'+n+'</button>').join('')}
+        </div>
+      </div>
+    </div>
+    <div class="need" id="mkNeed"></div>
+  </section>
+  <section class="card" id="mkQ"></section>
+  ${nextBtn(i)}`;
+  const draw=()=>{
+    const v=S.mk.v, st=mkState(S.mk.step), L=mkLines(v);
+    $('mkCode').innerHTML=L.map((l,j)=>'<div class="ln'+(j===st.line?' hl':'')+'">'+hl(l,v)+'</div>').join('');
+    $('mkMem').innerHTML = st.tagAt<0 ? '<span class="small">'+esc(v)+' henüz yok</span>' : '<span class="tg">'+esc(v)+'</span> = "'+BOOKS[st.tagAt]+'"';
+    $('mkTerm').innerHTML = '<span class="p">çıktı</span>\n'+st.out.map(esc).join('\n');
+    $('cap').innerHTML = st.cap.replace(/\{v\}/g, esc(v));
+    const tag=$('tag'); tag.textContent=v;
+    BOOKS.forEach((b,j)=>$('bk'+j).classList.toggle('on', j===st.tagAt));
+    if(st.tagAt<0) tag.classList.add('off'); else { tag.classList.remove('off'); const bk=$('bk'+st.tagAt); tag.style.left=(bk.offsetLeft+bk.offsetWidth/2)+'px'; }
+    $('mkStep').disabled = S.mk.step>=8;
+    $('anatTag').firstChild.textContent=v;
+    const a=S.mk.maxStep>=8, b=S.mk.renamed;
+    $('mkNeed').innerHTML='Bölümü tamamlamak için: <b class="'+(a?'y':'')+'">'+(a?'✓':'○')+' makineyi sonuna kadar çalıştır</b> · <b class="'+(b?'y':'')+'">'+(b?'✓':'○')+' etiketin adını en az bir kez değiştir</b>';
+  };
+  $('mkStep').onclick=()=>{ if(S.mk.step<8){ S.mk.step++; S.mk.maxStep=Math.max(S.mk.maxStep,S.mk.step); save(); draw(); renderMkQ(i); } };
+  $('mkReset').onclick=()=>{ S.mk.step=0; save(); draw(); };
+  document.querySelectorAll('.nchip').forEach(c=>c.onclick=()=>{
+    S.mk.v=c.dataset.n; if(S.mk.v!=='kitap'){ if(!S.mk.renamed) toast('Etiketin adı değişti. Kitaplar ve çıktı? Aynı!'); S.mk.renamed=true; }
+    document.querySelectorAll('.nchip').forEach(x=>x.classList.toggle('on',x===c)); save(); draw(); renderMkQ(i);
+  });
+  draw(); renderMkQ(i); wireNext(i);
+}
+function renderMkQ(i){
+  const box=$('mkQ');
+  if(!(S.mk.maxStep>=8 && S.mk.renamed)){ box.innerHTML='<div class="kicker">Kontrol sorusu</div><p class="small">🔒 Makineyi sonuna kadar çalıştırıp etiketin adını değiştirince burada bir soru açılacak.</p>'; return; }
+  if(box.dataset.on) return;
+  box.dataset.on='1';
+  mcSet(box,'makine',()=>{ renderMap(); const n=document.querySelector('#goNext'); if(n){ n.disabled=!chDone(i); n.previousElementSibling.textContent=chDone(i)?'Bu bölüm tamam!':'Bölümü bitirince sıradaki açılır.'; } }, 'Kontrol sorusu');
+}
+
+/* ---------- MC set (one at a time) ---------- */
+function mcSet(box, setId, onChange, kicker){
+  const set=DATA.sets[setId];
+  if(S.setPos[setId]==null){ const f=set.findIndex(q=>!S.mc[q.id]); S.setPos[setId]= f<0?0:f; }
+  const draw=()=>{
+    const p=S.setPos[setId], q=set[p], a=S.mc[q.id];
+    box.innerHTML=`
+      <div class="mchead"><div class="kicker" style="margin:0">${kicker||'Soru'} · ${p+1} / ${set.length}</div>
+        <div class="dots">${set.map((x,j)=>'<i class="'+(S.mc[x.id]?(S.mc[x.id].ok?'ok':'no'):'')+(j===p?' cur':'')+'"></i>').join('')}</div></div>
+      <h2>${q.t}</h2>
+      ${q.code?'<pre>'+hl(q.code)+'</pre>':''}
+      <div class="opts">${q.o.map((t,j)=>'<button class="opt"><span class="l">'+'ABCD'[j]+'</span><span>'+t+'</span></button>').join('')}</div>
+      <div class="fb" id="fb_${setId}"></div>
+      <div class="actions"><button class="btn sec" id="prev_${setId}" ${p===0?'disabled':''}>← Önceki</button>
+        <button class="btn ${a?'':'hidden'}" id="nx_${setId}">${p===set.length-1?'Tamam ✓':'Sonraki soru →'}</button></div>`;
+    const opts=[...box.querySelectorAll('.opt')];
+    const paint=(pick,k,g)=>{
+      opts.forEach((b,j)=>{ b.disabled=true; if(j===k.c)b.classList.add('right'); else if(j===pick)b.classList.add('wrong'); else b.classList.add('dim'); });
+      const ok=pick===k.c, fb=box.querySelector('.fb');
+      fb.className='fb show '+(ok?'ok':'no');
+      fb.innerHTML=(ok?(g?'<span class="pts">+'+g+'</span>':'')+'<b>Doğru! ✓</b>':'<b>Doğru cevap: '+'ABCD'[k.c]+'</b>')+k.e;
+      box.querySelector('#nx_'+setId).classList.remove('hidden');
+    };
+    opts.forEach((b,j)=>b.onclick=()=>{
+      if(S.mc[q.id]) return;
+      const k=decode(q.k), ok=j===k.c, g=award(ok,100);
+      S.mc[q.id]={pick:j,ok}; save(); paint(j,k,g); onChange&&onChange();
+      box.querySelectorAll('.dots i')[p].className=(ok?'ok':'no')+' cur';
+    });
+    if(a) paint(a.pick, decode(q.k), 0);
+    box.querySelector('#prev_'+setId).onclick=()=>{ S.setPos[setId]=Math.max(0,p-1); save(); draw(); };
+    box.querySelector('#nx_'+setId).onclick=()=>{
+      if(p<set.length-1){ S.setPos[setId]=p+1; save(); draw(); }
+      else { const f=set.findIndex(x=>!S.mc[x.id]); if(f>=0){ S.setPos[setId]=f; save(); draw(); toast('Cevaplanmamış bir soru kaldı.'); } else { onChange&&onChange(true); } }
+    };
+  };
+  draw();
+}
+
+function renderSetChapter(i, setId, kicker, title, lead){
+  $('view').innerHTML=`
+    <section class="card"><div class="kicker">${kicker}</div><h1>${title}</h1><p class="lead" style="margin:0">${lead}</p></section>
+    <section class="card" id="setBox"></section>
+    <div id="nextWrap">${nextBtn(i)}</div>`;
+  mcSet($('setBox'), setId, (fin)=>{ renderMap(); $('nextWrap').innerHTML=nextBtn(i); wireNext(i); if(fin && i===CH.length-1) renderFinal(); if(fin && i<CH.length-1) toast('Bölüm tamam! Sıradaki bölüm açıldı.'); }, 'Soru');
+  wireNext(i);
+}
+
+/* ---------- tasks ---------- */
+function norm(s){ return s.toLocaleLowerCase('tr').split(/\r?\n/).map(l=>l.replace(/[^\p{L}\p{N}!]+/gu,' ').trim()).filter(Boolean).join('\n'); }
+function checkTask(t, code, out){
+  if(code.trim().length < (t.minlen||20)) return {ok:false, m:'Önce kodunun tamamını yapıştır.'};
+  for(const [need,msg] of t.needs){ if(!code.includes(need)) return {ok:false, m:msg}; }
+  if(t.check==='open') return {ok:true};
+  if(!out.trim()) return {ok:false, m:'Terminaldeki çıktıyı da yapıştır.'};
+  const x=decode(t.k).x;
+  if(t.check==='letters'){
+    const a=out.replace(/[^\p{L}]/gu,'').toLocaleUpperCase('tr'), b=x.toLocaleUpperCase('tr');
+    return a===b ? {ok:true} : {ok:false, m:'Çıktıdaki harfler mesajı oluşturmuyor. Her kelimeden yalnızca <b>bir</b> harf mi yazdırdın? Hangi sıradaki harfi aldın?'};
+  }
+  if(t.check==='lastnum'){
+    const n=out.match(/-?\d+/g); if(n && n[n.length-1]===x) {
+      if(n.length>1) return {ok:false, m:'Son sayı doğru ama çıktıda birden fazla sayı var. Toplamı <b>bir kez</b> yazdırmalısın: <code>print</code> hangi hizada?'};
+      return {ok:true}; }
+    return {ok:false, m:'Toplam beklenen sayı değil. Kutuyu kaç ile başlattın, her turda neyi ekliyorsun?'};
+  }
+  const A=norm(out), B=norm(x);
+  if(A===B) return {ok:true};
+  const la=A.split('\n').length, lb=B.split('\n').length;
+  if(la!==lb) return {ok:false, m:'Çıktında '+la+' satır var, '+lb+' satır olmalı. Hangi satır döngünün içinde, hangisi dışında?'};
+  return {ok:false, m:'Satır sayısı doğru ama değerler farklı. Kim kime vuruyor, iksir ne kadar? Her döngüden sonra canlar kaç olmalı, kâğıtta hesapla.'};
+}
+function renderTask(id){
+  const t=DATA.tasks[id], s=S.tasks[id]||(S.tasks[id]={code:'',out:'',tries:0,hints:0,done:false});
+  const el=document.createElement('div'); el.className='task'+(s.done?' done':''); el.id='task_'+id;
+  el.innerHTML=`
+    <div class="thead"><h3>${t.title}</h3><span class="badge ${s.done?'ok':''}">${s.done?'✓ tamam':(t.optional?'bonus · ★'+t.stars:'★'+t.stars)}</span></div>
+    <p>${t.story}</p>
+    <ol>${t.steps.map(x=>'<li>'+x+'</li>').join('')}</ol>
+    <label class="f">Kodun</label>
+    <textarea class="code" spellcheck="false" placeholder="VS Code'daki kodunu buraya yapıştır" ${s.done?'disabled':''}>${esc(s.code)}</textarea>
+    ${t.check==='open'?'':`<label class="f">Terminaldeki çıktı</label><textarea class="out" spellcheck="false" placeholder="Çalıştırınca terminalde çıkanı buraya yapıştır" ${s.done?'disabled':''}>${esc(s.out)}</textarea>`}
+    <div class="actions" style="justify-content:flex-start"><button class="btn chk" ${s.done?'disabled':''}>${s.done?'Tamamlandı ✓':'Kontrol et'}</button><span class="small tries">${s.tries?'Deneme: '+s.tries:''}</span></div>
+    <div class="msg"></div>
+    ${t.reveal&&s.done?'<div class="reveal">'+decode(t.k).x+'</div><p class="small" style="text-align:center">Mesaj çözüldü. Bu atölyenin adı tesadüf değil 😉</p>':''}
+    ${t.hints?`<div class="hints">${[0,1,2].map(j=>'<button class="btn sec hb" data-j="'+j+'">💡 İpucu '+(j+1)+'</button>').join('')}</div>
+      ${t.hints.map((h,j)=>'<div class="hint'+(j<s.hints?' show':'')+'">'+h+'</div>').join('')}`:''}`;
+  const code=el.querySelector('.code'), out=el.querySelector('.out');
+  const persist=()=>{ s.code=code.value; if(out) s.out=out.value; save(); };
+  code.oninput=persist; if(out) out.oninput=persist;
+  const hb=[...el.querySelectorAll('.hb')];
+  const hstate=()=>hb.forEach((b,j)=>{
+    const open=j<s.hints; const avail = j===0 || (j===1 && s.hints>=1) || (j===2 && s.hints>=2 && s.tries>=3);
+    b.disabled = open || !avail || s.done;
+    b.textContent = open ? '💡 İpucu '+(j+1)+' açık' : (j===2 && !(s.tries>=3) ? '🔒 İpucu 3 (3 denemeden sonra)' : '💡 İpucu '+(j+1));
+  });
+  hb.forEach((b,j)=>b.onclick=()=>{ if(j===s.hints){ s.hints++; save(); el.querySelectorAll('.hint')[j].classList.add('show'); hstate(); } });
+  hstate();
+  el.querySelector('.chk').onclick=()=>{
+    if(s.done) return; persist();
+    const r=checkTask(t, code.value, out?out.value:'');
+    const m=el.querySelector('.msg');
+    if(r.ok){
+      s.done=true; s.doneAt=new Date().toISOString(); const g=t.stars; S.points+=g; hud(); save();
+      toast(t.reveal?'Gizli mesaj çözüldü! +'+g+' ★':'Görev tamam! +'+g+' ★');
+      const fresh=renderTask(id); el.replaceWith(fresh); renderMap(); refreshNext();
+    } else {
+      s.tries++; save(); m.className='msg show no'; m.innerHTML='<b>Henüz değil.</b> '+r.m;
+      el.querySelector('.tries').textContent='Deneme: '+s.tries; hstate();
+    }
+  };
+  return el;
+}
+let refreshNext=()=>{};
+function renderTaskChapter(i, kicker, title, lead){
+  const id=CH[i].id;
+  $('view').innerHTML=`<section class="card"><div class="kicker">${kicker}</div><h1>${title}</h1><p class="lead" style="margin:0">${lead}</p></section><div id="tlist"></div><div id="nextWrap">${nextBtn(i)}</div>`;
+  CH_TASKS[id].forEach(t=>$('tlist').appendChild(renderTask(t)));
+  refreshNext=()=>{ $('nextWrap').innerHTML=nextBtn(i); wireNext(i); };
+  wireNext(i);
+}
+
+/* ---------- final ---------- */
+function renderFinal(){
+  const all=Object.values(DATA.sets).flat(), ans=all.filter(q=>S.mc[q.id]), ok=ans.filter(q=>S.mc[q.id].ok).length;
+  const qz=DATA.sets.quiz, qok=qz.filter(q=>S.mc[q.id]&&S.mc[q.id].ok).length;
+  const tids=Object.keys(DATA.tasks), td=tids.filter(taskDone).length;
+  const box=document.createElement('section'); box.className='card'; box.id='finalCard';
+  box.innerHTML=`<div class="score"><div class="kicker">Atölye tamam</div><div class="big">★ ${S.points}</div><p class="small" style="margin-top:8px">En uzun doğru serisi: ${S.best}</p></div>
+    <div class="sumgrid"><div><b>${ok}/${all.length}</b><span>soru doğru</span></div><div><b>${qok}/${qz.length}</b><span>final quiz</span></div><div><b>${td}/${tids.length}</b><span>kod görevi</span></div></div>
+    <p class="lead">Harika iş! Raporu hocana gönder. Kırmızı noktalı soruların kodunu VS Code'a yazıp çalıştırırsan, tahminin ile gerçeği yan yana görürsün.</p>
+    <div class="actions"><span></span><button class="btn" id="repBtn">📨 Öğretmene rapor</button></div>`;
+  const old=$('finalCard'); if(old) old.replaceWith(box); else $('view').appendChild(box);
+  $('repBtn').onclick=report;
+}
+
+/* ---------- report ---------- */
+function report(){
+  const L=['DÖNGÜ ATÖLYESİ · Eren','Puan: '+S.points+' · En uzun seri: '+S.best+' · Sıfırlama: '+resets(),''];
+  L.push('Döngü Makinesi: '+(S.mk.maxStep>=8?'sona kadar çalıştırdı':'adım '+S.mk.maxStep+'/8')+(S.mk.renamed?', etiketi değiştirdi':''));
+  const names={makine:'Makine sorusu',isim:'İsim ver',tahmin:'Tahmin et',quiz:'Final quiz'};
+  for(const [sid,set] of Object.entries(DATA.sets)){
+    const done=set.filter(q=>S.mc[q.id]);
+    L.push('', names[sid]+': '+done.filter(q=>S.mc[q.id].ok).length+'/'+set.length);
+    set.forEach((q,j)=>{ const a=S.mc[q.id]; if(!a){ L.push('  - Soru '+(j+1)+': cevaplanmadı'); return; } const k=decode(q.k); L.push('  '+(a.ok?'✔':'✗')+' Soru '+(j+1)+' · seçimi '+'ABCD'[a.pick]+(a.ok?'':' · doğru '+'ABCD'[k.c])); });
+  }
+  L.push('','KOD GÖREVLERİ');
+  for(const [id,t] of Object.entries(DATA.tasks)){
+    const s=S.tasks[id];
+    if(!s||(!s.done&&!s.code)){ L.push('', '○ '+t.title+': başlanmadı'); continue; }
+    L.push('', (s.done?'✔ ':'… ')+t.title+' · deneme '+(s.tries+(s.done?1:0))+' · ipucu '+s.hints);
+    L.push('KOD:'); s.code.split('\n').forEach(l=>L.push('| '+l));
+    if(s.out){ L.push('ÇIKTI:'); s.out.split('\n').forEach(l=>L.push('| '+l)); }
+  }
+  L.push('','Tarih: '+new Date().toLocaleString('tr-TR'));
+  const txt=L.join('\n');
+  const done=()=>toast("Rapor kopyalandı. WhatsApp'tan hocana gönder.");
+  if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(txt).then(done,()=>fb(txt,done)); else fb(txt,done);
+  S.report=true; save();
+}
+function fb(txt,done){ const t=document.createElement('textarea'); t.value=txt; document.body.appendChild(t); t.select(); try{document.execCommand('copy'); done();}catch(e){alert(txt);} t.remove(); }
+
+/* ---------- router ---------- */
+function render(){
+  if(!unlocked(S.cur)) S.cur=0;
+  renderMap(); const i=S.cur, c=CH[i].id;
+  if(c==='makine') renderMakine(i);
+  else if(c==='isim') renderSetChapter(i,'isim','Bölüm 2 · İsim ver','Etikete iyi bir ad koy','Etiketin adı senin seçimin, ama iyi bir ad kodu okuyan herkese ne olduğunu söyler. Liste çoğulsa, etiket tekil olur.');
+  else if(c==='tahmin') renderSetChapter(i,'tahmin','Bölüm 3 · Tahmin et','Kodu kafanda çalıştır','Etiket her turda nereye yapışıyor? Bazı cevaplar seni şaşırtabilir.');
+  else if(c==='mesaj') renderTaskChapter(i,'Bölüm 4 · Gizli mesaj','Kodla şifre çöz','Bu bölümde kodu VS Code’da sen yazıyorsun. Çalıştır, kodunu ve çıktını yapıştır, <b>Kontrol et</b>’e bas.');
+  else if(c==='takim') renderTaskChapter(i,'Bölüm 5 · Takım görevleri','Takımı döngüyle yönet','Derste yazdığın <code>takim.py</code>’ye dön: üstte sınıf, üç karakter (Ateş 10/50, Buz 6/90, Rüzgar 14/70) ve <code>takim</code> listesi var. Her görevi bunların altına yaz; bitince o görevin satırlarını sil ki takım sıradaki görevde taze başlasın.');
+  else { renderSetChapter(i,'quiz','Final · Takım Ruhu Quiz','Son durak','12 soru: listeler, döngüler ve birlikte savaşan takımlar. Her soruda tek cevap hakkın var.'); if(chDone(i)) renderFinal(); }
+}
+$('resetBtn').onclick=()=>{
+  if(!confirm('Tüm cevaplar, kodlar ve puan silinecek. Emin misin?')) return;
+  try{ localStorage.removeItem(KEY); localStorage.setItem(RKEY,String(resets()+1)); }catch(e){}
+  location.reload();
+};
+window.addEventListener('resize',()=>{ if(CH[S.cur].id==='makine'){ const st=mkState(S.mk.step); const tag=$('tag'); if(tag&&st.tagAt>=0){ const bk=$('bk'+st.tagAt); tag.style.left=(bk.offsetLeft+bk.offsetWidth/2)+'px'; } } });
+load(); if(!S.startedAt){ S.startedAt=new Date().toISOString(); }
+hud(); render();
+</script>
+</body>
+</html>
